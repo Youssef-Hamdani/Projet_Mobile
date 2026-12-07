@@ -180,6 +180,16 @@ jobs:
             screenshots/manifest.json
           if-no-files-found: ignore
           retention-days: 1
+      - name: Upload sample PDFs for review
+        if: always() && env.CI_MODE == 'demo'
+        uses: actions/upload-artifact@v4
+        with:
+          name: journal-pdfs-${{ github.run_id }}
+          path: |
+            screenshots/*.pdf
+            screenshots/manifest.json
+          if-no-files-found: ignore
+          retention-days: 1
       - name: Export demo snapshot after tests
         if: always() && env.CI_MODE == 'demo' && env.SIMULATOR_ID != ''
         env:
