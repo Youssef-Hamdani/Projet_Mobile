@@ -78,19 +78,16 @@ jobs:
       - name: Select a current iPhone simulator
         run: |
           set -euo pipefail
-          DEVICE="$(xcrun simctl list devices available | sed -nE 's/^[[:space:]]*(iPhone [^()]+) \([0-9A-F-]+\) \(Booted\)$/\1/p' | head -1)"
-          if [[ -z "$DEVICE" ]]; then
-            DEVICE="$(xcrun simctl list devices available | sed -nE 's/^[[:space:]]*(iPhone [^()]+) \([0-9A-F-]+\) \(Shutdown\)$/\1/p' | head -1)"
-          fi
-          test -n "$DEVICE"
-          echo "SIMULATOR_NAME=$DEVICE" >> "$GITHUB_ENV"
+          SIMULATOR_ID="$(xcrun simctl list devices available -j | python3 -c 'import json, sys; data = json.load(sys.stdin); print(next(device["udid"] for devices in data["devices"].values() for device in devices if device.get("isAvailable") and device["name"].startswith("iPhone")))')"
+          test -n "$SIMULATOR_ID"
+          echo "SIMULATOR_ID=$SIMULATOR_ID" >> "$GITHUB_ENV"
       - name: Build and test once
         run: |
           set -o pipefail
           xcodebuild test \
             -project JournalDeChantier.xcodeproj \
             -scheme JournalDeChantier \
-            -destination "platform=iOS Simulator,name=${SIMULATOR_NAME}" \
+            -destination "platform=iOS Simulator,id=${SIMULATOR_ID}" \
             -resultBundlePath TestResults.xcresult \
             | tee xcodebuild.log
       - name: Extract requested screenshots

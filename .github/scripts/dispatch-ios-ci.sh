@@ -16,7 +16,12 @@ done
 test -n "$run_id"
 echo "Following run $run_id"
 
-if ! gh run watch "$run_id" --repo "$repo" --exit-status; then
+until gh run watch "$run_id" --repo "$repo" --exit-status; do
+  status="$(gh run view "$run_id" --repo "$repo" --json status --jq .status 2>/dev/null || true)"
+  [[ "$status" == "completed" ]] && break
+  sleep 3
+done
+if [[ "$(gh run view "$run_id" --repo "$repo" --json conclusion --jq .conclusion)" != "success" ]]; then
   gh run view "$run_id" --repo "$repo" --log-failed
   exit 1
 fi
