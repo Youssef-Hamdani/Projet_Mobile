@@ -1,0 +1,102 @@
+name: iOS CI
+
+on:
+  workflow_call:
+    inputs:
+      capture_screenshots:
+        description: Extract UI-test screenshots as a one-day artifact.
+        required: false
+        default: false
+        type: boolean
+  workflow_dispatch:
+    inputs:
+      capture_screenshots:
+        description: Extract UI-test screenshots as a one-day artifact.
+        required: false
+        default: true
+        type: boolean
+
+# A queue prevents two macOS jobs from passing the budget check simultaneously.
+concurrency:
+  group: ios-ci-${{ github.repository }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  budget-check:
+    name: Check macOS budget
+    runs-on: ubuntu-latest
+    outputs:
+      allowed: ${{ steps.budget.outputs.allowed }}
+      used_minutes: ${{ steps.budget.outputs.used_minutes }}
+    steps:
+      - id: budget
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MACOS_BUDGET_MINUTES: "290"
+          MAX_NEXT_RUN_MINUTES: "18"
+        run: |
+          set -euo pipefail
+          current_month="$(date -u +%Y-%m)"
+          jobs="$(gh api --paginate --slurp "/repos/${GITHUB_REPOSITORY}/actions/jobs?per_page=100")"
+          used="$(jq --arg month "$current_month" '
+            [ .[][]
+              | select(.name == "iOS build, tests & optional screenshots")
+              | select(.status == "completed" and .started_at != null and .completed_at != null)
+              | select(.started_at | startswith($month))
+              | (((.completed_at | fromdateiso8601) - (.started_at | fromdateiso8601)) / 60 | ceil)
+            ] | add // 0
+          ' <<< "$jobs")"
+          if (( used + MAX_NEXT_RUN_MINUTES <= MACOS_BUDGET_MINUTES )); then allowed=true; else allowed=false; fi
+          echo "used_minutes=$used" >> "$GITHUB_OUTPUT"
+          echo "allowed=$allowed" >> "$GITHUB_OUTPUT"
+          echo "This month's completed macOS usage: ${used}/${MACOS_BUDGET_MINUTES} minutes."
+          if [[ "$allowed" != true ]]; then
+            echo "Refusing a run: reserving ${MAX_NEXT_RUN_MINUTES} minutes would exceed the monthly cap." >&2
+          fi
+
+  ios:
+    name: iOS build, tests & optional screenshots
+    needs: budget-check
+    if: needs.budget-check.outputs.allowed == 'true'
+    runs-on: macos-15
+    timeout-minutes: 18
+    env:
+      CAPTURE_SCREENSHOTS: ${{ inputs.capture_screenshots && '1' || '0' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select a current iPhone simulator
+        run: |
+          set -euo pipefail
+          DEVICE="$(xcrun simctl list devices available | sed -nE 's/^[[:space:]]*(iPhone [^()]+) \([0-9A-F-]+\) \(Booted\)$/\1/p' | head -1)"
+          if [[ -z "$DEVICE" ]]; then
+            DEVICE="$(xcrun simctl list devices available | sed -nE 's/^[[:space:]]*(iPhone [^()]+) \([0-9A-F-]+\) \(Shutdown\)$/\1/p' | head -1)"
+          fi
+          test -n "$DEVICE"
+          echo "SIMULATOR_NAME=$DEVICE" >> "$GITHUB_ENV"
+      - name: Build and test once
+        run: |
+          set -o pipefail
+          xcodebuild test \
+            -project JournalDeChantier.xcodeproj \
+            -scheme JournalDeChantier \
+            -destination "platform=iOS Simulator,name=${SIMULATOR_NAME}" \
+            -resultBundlePath TestResults.xcresult \
+            | tee xcodebuild.log
+      - name: Extract requested screenshots
+        if: success() && inputs.capture_screenshots
+        run: |
+          mkdir -p screenshots
+          xcrun xcresulttool export attachments --path TestResults.xcresult --output-path screenshots
+          test -n "$(find screenshots -type f -name '*.png' -print -quit)"
+      - name: Upload screenshots for one day
+        if: success() && inputs.capture_screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: journal-screenshots-${{ github.run_id }}
+          path: screenshots/*.png
+          if-no-files-found: error
+          retention-days: 1
