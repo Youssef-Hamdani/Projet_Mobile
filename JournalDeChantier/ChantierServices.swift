@@ -138,6 +138,9 @@ struct RapportPDFService {
         let rubrique = style(12, .semibold, encre)
         let legendeImage = style(10, .medium, secondaire)
         let folio = style(9, .regular, secondaire)
+        let marque = style(9, .semibold, UIColor(white: 0.89, alpha: 1))
+        let titreInitial = style(31, .bold, .white)
+        let titreSuite = style(19, .bold, .white)
         let format = UIGraphicsPDFRendererFormat()
         format.documentInfo = [kCGPDFContextTitle as String: titre, kCGPDFContextCreator as String: "Journal de chantier"]
         try UIGraphicsPDFRenderer(bounds: page, format: format).writePDF(to: url) { contexte in
@@ -158,11 +161,11 @@ struct RapportPDFService {
                 remplir(CGRect(x: marge, y: hauteur - 3, width: 36, height: 3), accent)
                 ("JOURNAL DE CHANTIER" as NSString).draw(
                     at: CGPoint(x: marge, y: premiere ? 27 : 13),
-                    withAttributes: style(9, .semibold, UIColor(white: 0.89, alpha: 1))
+                    withAttributes: marque
                 )
                 (titre as NSString).draw(
                     at: CGPoint(x: marge, y: premiere ? 49 : 29),
-                    withAttributes: style(premiere ? 31 : 19, .bold, .white)
+                    withAttributes: premiere ? titreInitial : titreSuite
                 )
                 remplir(CGRect(x: marge, y: bas + 15, width: largeur, height: 1), panneau)
                 let pagination = "Page \(numeroPage)" as NSString
