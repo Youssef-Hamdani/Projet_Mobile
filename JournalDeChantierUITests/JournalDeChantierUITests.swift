@@ -8,11 +8,9 @@ final class JournalDeChantierUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Journal de chantier"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["addEntryButton"].exists)
 
-        if ProcessInfo.processInfo.environment["CAPTURE_SCREENSHOTS"] == "1" {
-            let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-            attachment.name = "journal-home"
-            attachment.lifetime = .keepAlways
-            add(attachment)
-        }
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        attachment.name = "journal-home"
+        attachment.lifetime = .keepAlways
+        add(attachment)
     }
 }
