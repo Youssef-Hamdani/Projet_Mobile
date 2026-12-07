@@ -71,4 +71,6 @@ Une requête météo possède un identifiant invalidé dès qu’un champ mété
 
 Les attributs persistants touchant les invariants ont un setter restreint. Les mutations exigent une valeur `MutationChantier` dont seul le fichier du dépôt peut créer une instance. Le dépôt vérifie les références de fichiers et les règles métier avant la sauvegarde. SwiftData conserve ses capacités de persistance et de propagation des relations.
 
+La propriété inverse `PhotoDeficience.deficience` reste assignable pour le modèle SwiftData. Le code de l’interface utilise les opérations du dépôt, et les fichiers internes à SwiftData peuvent toujours procéder à leurs propres écritures.
+
 Le tableau de bord récupère les journaux et déficiences à l’ouverture et au retour au premier plan. Un `TimelineView` recalcule chaque minute les indicateurs à partir des enregistrements chargés et des seuils du projet. Le franchissement du jour civil met à jour l’état du journal et les retards sans relire le magasin chaque minute.

@@ -79,4 +79,6 @@ Le tableau Trello ne fournissait pas de commentaires ni de checklists sur ces ca
 
 ## Dernière vérification macOS
 
+Le durcissement est suivi dans le [PR #30](https://github.com/Youssef-Hamdani/Projet_Mobile/pull/30). Le [run du durcissement](https://github.com/Youssef-Hamdani/Projet_Mobile/actions/runs/47760612685) a passé 20 tests sur 20 et publié les deux exemples PDF. Le [run matériel](https://github.com/Youssef-Hamdani/Projet_Mobile/actions/runs/47759614350) a produit l’IPA ARM64 non signé à partir du socle validé. L’installation physique est à confirmer par l’auteur.
+
 Le commit `2a38ca2` a passé les 14 tests sur iPhone 16 Pro, iOS 18.5 et Xcode 16.4. Le scénario a relu les données et la photo après relance. Le rapport HTML, les captures, l’état JSON exporté et les diagnostics sont associés à la [CI finale du parcours](https://github.com/Youssef-Hamdani/Projet_Mobile/actions/runs/47755260673) et à la [demande d’intégration](https://github.com/Youssef-Hamdani/Projet_Mobile/pull/29). Les vérifications manuelles de localisation, photothèque réelle, météo en direct, toile de signature et partage PDF restent distinctes.

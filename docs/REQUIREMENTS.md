@@ -52,3 +52,17 @@ Le commit `2a38ca2` a obtenu **14 tests réussis sur 14**. Le scénario UI crée
 **Environnement scolaire.** Le plan de cours `Mobile/plan_de_cours_mobile.pdf` nomme Xcode sans version. Le chapitre 8 fait référence à Xcode 26 pour l’isolation de l’acteur principal des nouveaux projets Swift. Le chapitre 12 présente les repositories et l’injection des sources; le chapitre 11 présente `@Observable` et `NavigationStack`. Le projet cible iOS 17. La CI a sélectionné Xcode 16.4 (16F6) et un iPhone 16 Pro sous iOS 18.5. La version du poste scolaire reste inconnue. [Inventaire CI](https://github.com/Youssef-Hamdani/Projet_Mobile/actions/runs/47752789923/job/146409312790)
 
 **Décision de l'utilisateur pour les dates :** fuseau `America/Toronto` par défaut, modifiable par projet; proposer le fuseau actuel du système si ce choix peut rester stable. Tester l'unicité des jours civils, les changements de fuseau et les transitions d'heure d'été.
+
+## Vérifications de durcissement
+
+| Point | Nature | Vérification |
+| --- | --- | --- |
+| Protection du brouillon et de la météo manuelle | Fiabilité des parcours de journal, É p. 2 et C p. 4–5 | Test UI de la confirmation de navigation et service météo contrôlable dans les tests du ViewModel. |
+| Invariants et retards | Obligatoire, É p. 2–3 | Dépôt à écritures contrôlées. Tests des mutations signées, de la numérotation, des transitions et du basculement du jour civil. |
+| PDF partageables | Obligatoire, É p. 2 | Contrôler le contenu avec PDFKit, dont le texte long et sa pagination. Le partage système reste à tester sur l’appareil. |
+| Tracé de signature et photographies intégrés aux PDF | Amélioration de présentation | Exemples synthétiques générés depuis les pièces locales et joints à l’exécution CI. |
+| IPA iPhone Release sans signature | Outillage de déploiement | Compilation, intégrité de l’archive et exécutable ARM64 iOS vérifiés. Signature et installation physiques à confirmer. [Exécution du socle](https://github.com/Youssef-Hamdani/Projet_Mobile/actions/runs/47759614350) |
+
+La migration des associations UUID en relations SwiftData a été différée par décision de l’auteur. Les références UUID et la clé d’unicité du journal restent en place.
+
+Le commit `06ffe99` a réussi **20 tests sur 20** sur le simulateur iOS. Les deux PDF ont été récupérés, ouverts et vérifiés. Le journal de test comprend trois pages avec un tracé de signature intégré. Le rapport de déficiences comprend une page avec une photo intégrée. [Rapport et artefacts CI](https://github.com/Youssef-Hamdani/Projet_Mobile/actions/runs/47760612685)
