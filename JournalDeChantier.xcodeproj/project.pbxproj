@@ -7,11 +7,18 @@
 
 /* Begin PBXBuildFile section */
 		A10000000000000000000001 /* JournalDeChantierApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000011 /* JournalDeChantierApp.swift */; };
-		A10000000000000000000002 /* JournalEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000012 /* JournalEntry.swift */; };
-		A10000000000000000000003 /* SiteJournalStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000013 /* SiteJournalStore.swift */; };
-		A10000000000000000000004 /* JournalListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000014 /* JournalListView.swift */; };
 		A10000000000000000000005 /* SiteJournalStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000015 /* SiteJournalStoreTests.swift */; };
 		A10000000000000000000006 /* JournalDeChantierUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000016 /* JournalDeChantierUITests.swift */; };
+		A20000000000000000000001 /* ChantierModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = A30000000000000000000001; };
+		A20000000000000000000002 /* ChantierRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = A30000000000000000000002; };
+		A20000000000000000000003 /* ProjetsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A30000000000000000000003; };
+		A20000000000000000000004 /* ApercuProjetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A30000000000000000000004; };
+		A20000000000000000000005 /* ChantierServices.swift in Sources */ = {isa = PBXBuildFile; fileRef = A30000000000000000000005; };
+		A20000000000000000000006 /* PositionPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = A30000000000000000000006; };
+		A20000000000000000000007 /* JournalProjetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A30000000000000000000007; };
+		A20000000000000000000008 /* DeficiencesProjetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A30000000000000000000008; };
+		A20000000000000000000009 /* ProjetSectionsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A30000000000000000000009; };
+		A2000000000000000000000A /* DonneesDemo.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3000000000000000000000A; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -19,11 +26,18 @@
 		A10000000000000000000022 /* JournalDeChantierTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = JournalDeChantierTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000023 /* JournalDeChantierUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = JournalDeChantierUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000011 /* JournalDeChantierApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JournalDeChantierApp.swift; sourceTree = "<group>"; };
-		A10000000000000000000012 /* JournalEntry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JournalEntry.swift; sourceTree = "<group>"; };
-		A10000000000000000000013 /* SiteJournalStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SiteJournalStore.swift; sourceTree = "<group>"; };
-		A10000000000000000000014 /* JournalListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JournalListView.swift; sourceTree = "<group>"; };
 		A10000000000000000000015 /* SiteJournalStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SiteJournalStoreTests.swift; sourceTree = "<group>"; };
 		A10000000000000000000016 /* JournalDeChantierUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JournalDeChantierUITests.swift; sourceTree = "<group>"; };
+		A30000000000000000000001 /* ChantierModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChantierModels.swift; sourceTree = "<group>"; };
+		A30000000000000000000002 /* ChantierRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChantierRepository.swift; sourceTree = "<group>"; };
+		A30000000000000000000003 /* ProjetsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProjetsView.swift; sourceTree = "<group>"; };
+		A30000000000000000000004 /* ApercuProjetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ApercuProjetView.swift; sourceTree = "<group>"; };
+		A30000000000000000000005 /* ChantierServices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChantierServices.swift; sourceTree = "<group>"; };
+		A30000000000000000000006 /* PositionPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PositionPicker.swift; sourceTree = "<group>"; };
+		A30000000000000000000007 /* JournalProjetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JournalProjetView.swift; sourceTree = "<group>"; };
+		A30000000000000000000008 /* DeficiencesProjetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeficiencesProjetView.swift; sourceTree = "<group>"; };
+		A30000000000000000000009 /* ProjetSectionsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProjetSectionsView.swift; sourceTree = "<group>"; };
+		A3000000000000000000000A /* DonneesDemo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DonneesDemo.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -34,7 +48,7 @@
 
 /* Begin PBXGroup section */
 		A10000000000000000000041 = {isa = PBXGroup; children = (A10000000000000000000042 /* JournalDeChantier */, A10000000000000000000043 /* JournalDeChantierTests */, A10000000000000000000044 /* JournalDeChantierUITests */, A10000000000000000000045 /* Products */); sourceTree = "<group>"; };
-		A10000000000000000000042 /* JournalDeChantier */ = {isa = PBXGroup; children = (A10000000000000000000011, A10000000000000000000012, A10000000000000000000013, A10000000000000000000014); path = JournalDeChantier; sourceTree = "<group>"; };
+		A10000000000000000000042 /* JournalDeChantier */ = {isa = PBXGroup; children = (A10000000000000000000011, A30000000000000000000001, A30000000000000000000002, A30000000000000000000003, A30000000000000000000004, A30000000000000000000005, A30000000000000000000006, A30000000000000000000007, A30000000000000000000008, A30000000000000000000009, A3000000000000000000000A); path = JournalDeChantier; sourceTree = "<group>"; };
 		A10000000000000000000043 /* JournalDeChantierTests */ = {isa = PBXGroup; children = (A10000000000000000000015); path = JournalDeChantierTests; sourceTree = "<group>"; };
 		A10000000000000000000044 /* JournalDeChantierUITests */ = {isa = PBXGroup; children = (A10000000000000000000016); path = JournalDeChantierUITests; sourceTree = "<group>"; };
 		A10000000000000000000045 /* Products */ = {isa = PBXGroup; children = (A10000000000000000000021, A10000000000000000000022, A10000000000000000000023); name = Products; sourceTree = "<group>"; };
@@ -47,11 +61,11 @@
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
-		A10000000000000000000050 /* Project object */ = {isa = PBXProject; attributes = { LastUpgradeCheck = 1600; TargetAttributes = { A10000000000000000000051 = { CreatedOnToolsVersion = 16.0; }; A10000000000000000000052 = { CreatedOnToolsVersion = 16.0; TestTargetID = A10000000000000000000051; }; A10000000000000000000053 = { CreatedOnToolsVersion = 16.0; TestTargetID = A10000000000000000000051; }; }; }; buildConfigurationList = A10000000000000000000060; compatibilityVersion = "Xcode 14.0"; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, Base); mainGroup = A10000000000000000000041; productRefGroup = A10000000000000000000045; projectDirPath = ""; projectRoot = ""; targets = (A10000000000000000000051, A10000000000000000000052, A10000000000000000000053); };
+		A10000000000000000000050 /* Project object */ = {isa = PBXProject; attributes = { LastUpgradeCheck = 1600; TargetAttributes = { A10000000000000000000051 = { CreatedOnToolsVersion = 16.0; }; A10000000000000000000052 = { CreatedOnToolsVersion = 16.0; TestTargetID = A10000000000000000000051; }; A10000000000000000000053 = { CreatedOnToolsVersion = 16.0; TestTargetID = A10000000000000000000051; }; }; }; buildConfigurationList = A10000000000000000000060; compatibilityVersion = "Xcode 14.0"; developmentRegion = fr; hasScannedForEncodings = 0; knownRegions = (fr, en, Base); mainGroup = A10000000000000000000041; productRefGroup = A10000000000000000000045; projectDirPath = ""; projectRoot = ""; targets = (A10000000000000000000051, A10000000000000000000052, A10000000000000000000053); };
 /* End PBXProject section */
 
 /* Begin PBXSourcesBuildPhase section */
-		A10000000000000000000071 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000001, A10000000000000000000002, A10000000000000000000003, A10000000000000000000004); runOnlyForDeploymentPostprocessing = 0; };
+		A10000000000000000000071 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000001, A20000000000000000000001, A20000000000000000000002, A20000000000000000000003, A20000000000000000000004, A20000000000000000000005, A20000000000000000000006, A20000000000000000000007, A20000000000000000000008, A20000000000000000000009, A2000000000000000000000A); runOnlyForDeploymentPostprocessing = 0; };
 		A10000000000000000000072 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000005); runOnlyForDeploymentPostprocessing = 0; };
 		A10000000000000000000073 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000006); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXSourcesBuildPhase section */
@@ -59,8 +73,8 @@
 /* Begin XCBuildConfiguration section */
 		A100000000000000000000A1 = {isa = XCBuildConfiguration; buildSettings = { ALWAYS_SEARCH_USER_PATHS = NO; CLANG_ENABLE_MODULES = YES; CODE_SIGNING_ALLOWED = NO; IPHONEOS_DEPLOYMENT_TARGET = 17.0; SDKROOT = iphoneos; SWIFT_VERSION = 5.0; }; name = Debug; };
 		A100000000000000000000A2 = {isa = XCBuildConfiguration; buildSettings = { ALWAYS_SEARCH_USER_PATHS = NO; CLANG_ENABLE_MODULES = YES; CODE_SIGNING_ALLOWED = NO; IPHONEOS_DEPLOYMENT_TARGET = 17.0; SDKROOT = iphoneos; SWIFT_VERSION = 5.0; }; name = Release; };
-		A100000000000000000000B1 = {isa = XCBuildConfiguration; buildSettings = { ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; ENABLE_TESTABILITY = YES; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_UILaunchScreen_Generation = YES; MARKETING_VERSION = 1.0; PRODUCT_BUNDLE_IDENTIFIER = ca.youssef.journaldechantier; PRODUCT_NAME = "$(TARGET_NAME)"; SDKROOT = iphoneos; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Debug; };
-		A100000000000000000000B2 = {isa = XCBuildConfiguration; buildSettings = { ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; ENABLE_TESTABILITY = YES; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_UILaunchScreen_Generation = YES; MARKETING_VERSION = 1.0; PRODUCT_BUNDLE_IDENTIFIER = ca.youssef.journaldechantier; PRODUCT_NAME = "$(TARGET_NAME)"; SDKROOT = iphoneos; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Release; };
+		A100000000000000000000B1 = {isa = XCBuildConfiguration; buildSettings = { ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; ENABLE_TESTABILITY = YES; SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_CFBundleDisplayName = "Journal de chantier"; INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Votre position permet de localiser un chantier ou une déficience."; INFOPLIST_KEY_UILaunchScreen_Generation = YES; MARKETING_VERSION = 1.0; PRODUCT_BUNDLE_IDENTIFIER = ca.youssef.journaldechantier; PRODUCT_NAME = "$(TARGET_NAME)"; SDKROOT = iphoneos; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Debug; };
+		A100000000000000000000B2 = {isa = XCBuildConfiguration; buildSettings = { ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; ENABLE_TESTABILITY = YES; SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_CFBundleDisplayName = "Journal de chantier"; INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Votre position permet de localiser un chantier ou une déficience."; INFOPLIST_KEY_UILaunchScreen_Generation = YES; MARKETING_VERSION = 1.0; PRODUCT_BUNDLE_IDENTIFIER = ca.youssef.journaldechantier; PRODUCT_NAME = "$(TARGET_NAME)"; SDKROOT = iphoneos; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Release; };
 		A100000000000000000000C1 = {isa = XCBuildConfiguration; buildSettings = { BUNDLE_LOADER = "$(TEST_HOST)"; GENERATE_INFOPLIST_FILE = YES; PRODUCT_BUNDLE_IDENTIFIER = ca.youssef.journaldechantier.tests; PRODUCT_NAME = "$(TARGET_NAME)"; SDKROOT = iphoneos; SWIFT_VERSION = 5.0; TEST_HOST = "$(BUILT_PRODUCTS_DIR)/JournalDeChantier.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/JournalDeChantier"; }; name = Debug; };
 		A100000000000000000000C2 = {isa = XCBuildConfiguration; buildSettings = { BUNDLE_LOADER = "$(TEST_HOST)"; GENERATE_INFOPLIST_FILE = YES; PRODUCT_BUNDLE_IDENTIFIER = ca.youssef.journaldechantier.tests; PRODUCT_NAME = "$(TARGET_NAME)"; SDKROOT = iphoneos; SWIFT_VERSION = 5.0; TEST_HOST = "$(BUILT_PRODUCTS_DIR)/JournalDeChantier.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/JournalDeChantier"; }; name = Release; };
 		A100000000000000000000D1 = {isa = XCBuildConfiguration; buildSettings = { GENERATE_INFOPLIST_FILE = YES; PRODUCT_BUNDLE_IDENTIFIER = ca.youssef.journaldechantier.uitests; PRODUCT_NAME = "$(TARGET_NAME)"; SDKROOT = iphoneos; SWIFT_VERSION = 5.0; TEST_TARGET_NAME = JournalDeChantier; }; name = Debug; };

@@ -1,0 +1,161 @@
+import Foundation
+import UIKit
+
+struct FichiersChantier {
+    let dossier: URL
+
+    func conserver(_ donnees: Data, extensionFichier: String) throws -> String {
+        guard !donnees.isEmpty else { throw ErreurService.fichierVide }
+        try FileManager.default.createDirectory(at: dossier, withIntermediateDirectories: true)
+        let reference = "\(UUID().uuidString).\(extensionFichier)"
+        try donnees.write(to: url(reference), options: .atomic)
+        return reference
+    }
+
+    func url(_ reference: String) -> URL {
+        dossier.appendingPathComponent(reference)
+    }
+
+    func existe(_ reference: String) -> Bool {
+        guard !reference.isEmpty, reference != ".", reference != "..",
+              reference == (reference as NSString).lastPathComponent else { return false }
+        var estDossier: ObjCBool = false
+        return FileManager.default.fileExists(atPath: url(reference).path, isDirectory: &estDossier) && !estDossier.boolValue
+    }
+
+    func supprimer(_ reference: String) {
+        guard existe(reference) else { return }
+        try? FileManager.default.removeItem(at: url(reference))
+    }
+}
+
+enum ErreurService: LocalizedError {
+    case meteoIndisponible, fichierVide
+
+    var errorDescription: String? {
+        switch self {
+        case .meteoIndisponible: "Météo automatique indisponible. Vous pouvez saisir les valeurs manuellement."
+        case .fichierVide: "Le fichier sélectionné est vide."
+        }
+    }
+}
+
+protocol MeteoService {
+    func obtenir(position: PositionChantier, jour: String, fuseau: String) async throws -> MeteoSaisie
+}
+
+struct OpenMeteoService: MeteoService {
+    func obtenir(position: PositionChantier, jour: String, fuseau: String) async throws -> MeteoSaisie {
+        var calendrier = Calendar(identifier: .gregorian)
+        calendrier.timeZone = TimeZone(identifier: fuseau) ?? .gmt
+        let limite = calendrier.date(byAdding: .day, value: -7, to: .now) ?? .distantPast
+        let archive = jour < JourChantier.cle(pour: limite, fuseau: fuseau)
+        var composants = URLComponents()
+        composants.scheme = "https"
+        composants.host = archive ? "archive-api.open-meteo.com" : "api.open-meteo.com"
+        composants.path = archive ? "/v1/archive" : "/v1/forecast"
+        composants.queryItems = [
+            URLQueryItem(name: "latitude", value: String(position.latitude)),
+            URLQueryItem(name: "longitude", value: String(position.longitude)),
+            URLQueryItem(name: "daily", value: "temperature_2m_mean,precipitation_sum,weather_code"),
+            URLQueryItem(name: "timezone", value: fuseau),
+            URLQueryItem(name: "start_date", value: jour),
+            URLQueryItem(name: "end_date", value: jour)
+        ]
+        guard let url = composants.url else { throw ErreurService.meteoIndisponible }
+        let (donnees, reponse) = try await URLSession.shared.data(for: URLRequest(url: url, timeoutInterval: 10))
+        guard let http = reponse as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
+            throw ErreurService.meteoIndisponible
+        }
+        let valeurs = try JSONDecoder().decode(Reponse.self, from: donnees).daily
+        let temperature = valeurs.temperature.first.flatMap { $0 }
+        let precipitations = valeurs.precipitations.first.flatMap { $0 }
+        let code = valeurs.code.first.flatMap { $0 }
+        guard temperature != nil || precipitations != nil || code != nil else { throw ErreurService.meteoIndisponible }
+        return MeteoSaisie(
+            temperature: temperature,
+            precipitations: precipitations,
+            description: code.map(description),
+            source: .api,
+            modifieeManuellement: false
+        )
+    }
+
+    private func description(_ code: Int) -> String {
+        switch code {
+        case 0: "Ciel dégagé"
+        case 1...3: "Nuageux"
+        case 45, 48: "Brouillard"
+        case 51...57: "Bruine"
+        case 61...67, 80...82: "Pluie"
+        case 71...77, 85, 86: "Neige"
+        case 95...99: "Orage"
+        default: "Conditions inconnues"
+        }
+    }
+
+    private struct Reponse: Decodable {
+        let daily: Valeurs
+    }
+
+    private struct Valeurs: Decodable {
+        let temperature: [Double?]
+        let precipitations: [Double?]
+        let code: [Int?]
+
+        enum CodingKeys: String, CodingKey {
+            case temperature = "temperature_2m_mean"
+            case precipitations = "precipitation_sum"
+            case code = "weather_code"
+        }
+    }
+}
+
+@MainActor
+struct RapportPDFService {
+    func produire(titre: String, sousTitre: String, lignes: [String]) throws -> URL {
+        let page = CGRect(x: 0, y: 0, width: 612, height: 792)
+        let marge: CGFloat = 44
+        let largeur = page.width - 2 * marge
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("Journal-de-chantier-\(UUID()).pdf")
+        let texte: [NSAttributedString.Key: Any] = [
+            .font: UIFont.systemFont(ofSize: 12), .foregroundColor: UIColor.black
+        ]
+        let titres: [NSAttributedString.Key: Any] = [
+            .font: UIFont.boldSystemFont(ofSize: 21), .foregroundColor: UIColor.black
+        ]
+        try UIGraphicsPDFRenderer(bounds: page).writePDF(to: url) { contexte in
+            var y = marge
+            func nouvellePage() {
+                contexte.beginPage()
+                let entete = NSAttributedString(string: titre, attributes: titres)
+                let hauteur = ceil(entete.boundingRect(
+                    with: CGSize(width: largeur, height: .greatestFiniteMagnitude),
+                    options: .usesLineFragmentOrigin, context: nil
+                ).height)
+                entete.draw(in: CGRect(x: marge, y: marge, width: largeur, height: hauteur))
+                y = marge + hauteur + 20
+            }
+
+            nouvellePage()
+            for ligne in [sousTitre, ""] + lignes {
+                let contenu = ligne.isEmpty ? " " : ligne
+                let chaine = NSAttributedString(string: contenu, attributes: texte)
+                let stock = NSTextStorage(attributedString: chaine)
+                let plan = NSLayoutManager()
+                let conteneur = NSTextContainer(size: CGSize(width: largeur, height: .greatestFiniteMagnitude))
+                conteneur.lineFragmentPadding = 0
+                stock.addLayoutManager(plan)
+                plan.addTextContainer(conteneur)
+                let glyphes = plan.glyphRange(for: conteneur)
+                plan.enumerateLineFragments(forGlyphRange: glyphes) { fragment, _, _, plage, _ in
+                    if y + fragment.height > page.height - marge { nouvellePage() }
+                    plan.drawGlyphs(forGlyphRange: plage, at: CGPoint(x: marge, y: y - fragment.minY))
+                    y += fragment.height
+                }
+                y += 5
+            }
+        }
+        return url
+    }
+}

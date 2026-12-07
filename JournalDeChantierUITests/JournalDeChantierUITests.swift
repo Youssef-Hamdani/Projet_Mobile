@@ -1,16 +1,164 @@
 import XCTest
 
 final class JournalDeChantierUITests: XCTestCase {
-    func testJournalHomeScreen() {
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+    }
+
+    private func capture(_ nom: String) {
+        let piece = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        piece.name = nom
+        piece.lifetime = .keepAlways
+        add(piece)
+    }
+
+    private func saisir(_ element: XCUIElement, _ texte: String) {
+        XCTAssertTrue(element.waitForExistence(timeout: 10))
+        element.tap()
+        element.typeText(texte)
+    }
+
+    private func remplacer(_ element: XCUIElement, par texte: String) {
+        XCTAssertTrue(element.waitForExistence(timeout: 10))
+        element.tap()
+        let valeur = element.value as? String ?? ""
+        element.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: valeur.count) + texte)
+    }
+
+    private func rendreVisible(_ element: XCUIElement, dans app: XCUIApplication) {
+        for _ in 0..<6 where !element.isHittable { app.swipeUp() }
+        XCTAssertTrue(element.waitForExistence(timeout: 5))
+    }
+
+    func testCreationModificationEtPersistanceSurDisqueIsole() {
         let app = XCUIApplication()
+        app.launchArguments = ["--demo", "--reset-demo"]
         app.launch()
+        XCTAssertTrue(app.buttons["addProjectButton"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Aucun projet"].exists)
+        capture("01-projets-vides")
 
-        XCTAssertTrue(app.navigationBars["Journal de chantier"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["addEntryButton"].exists)
+        app.buttons["addProjectButton"].tap()
+        saisir(app.textFields["projectNumberField"], "P-101")
+        saisir(app.textFields["projectNameField"], "Projet UI")
+        saisir(app.textFields["projectClientField"], "Client UI")
+        saisir(app.textFields["projectAddressField"], "10 rue Centrale")
+        app.buttons["saveProjectButton"].tap()
+        XCTAssertTrue(app.staticTexts["Projet UI"].waitForExistence(timeout: 10))
 
-        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        attachment.name = "journal-home"
-        attachment.lifetime = .keepAlways
-        add(attachment)
+        app.buttons["companiesButton"].tap()
+        app.buttons["addCompanyButton"].tap()
+        saisir(app.textFields["companyNameField"], "Entreprise UI")
+        saisir(app.textFields["companyTradeField"], "Plomberie")
+        saisir(app.textFields["companyContactField"], "Contact UI")
+        app.buttons["saveCompanyButton"].tap()
+        XCTAssertTrue(app.staticTexts["Entreprise UI"].waitForExistence(timeout: 10))
+        app.staticTexts["Entreprise UI"].tap()
+        remplacer(app.textFields["companyTradeField"], par: "Électricité")
+        app.buttons["saveCompanyButton"].tap()
+        XCTAssertTrue(app.staticTexts["Électricité"].waitForExistence(timeout: 10))
+        app.buttons["Fermer"].tap()
+
+        app.staticTexts["Projet UI"].tap()
+        XCTAssertTrue(app.buttons["editProjectButton"].waitForExistence(timeout: 10))
+        app.buttons["editProjectButton"].tap()
+        remplacer(app.textFields["projectNameField"], par: "Projet UI modifié")
+        app.buttons["saveProjectButton"].tap()
+        XCTAssertTrue(app.navigationBars["Projet UI modifié"].waitForExistence(timeout: 10))
+        capture("02-projet-modifie")
+
+        app.buttons["Journal"].tap()
+        let picker = app.buttons["attendanceCompanyPicker"]
+        rendreVisible(picker, dans: app)
+        picker.tap()
+        app.buttons["Entreprise UI"].tap()
+        app.buttons["addAttendanceButton"].tap()
+        let travaux = app.descendants(matching: .any)["journalWorksField"]
+        rendreVisible(travaux, dans: app)
+        saisir(travaux, "Travaux UI persistés")
+        let sauvegarder = app.buttons["saveJournalButton"]
+        rendreVisible(sauvegarder, dans: app)
+        sauvegarder.tap()
+        XCTAssertTrue(app.staticTexts["Brouillon enregistré"].waitForExistence(timeout: 10))
+        capture("03-journal-enregistre")
+
+        app.buttons["Déficiences"].tap()
+        app.buttons["addDeficiencyButton"].tap()
+        saisir(app.textFields["deficiencyTitleField"], "Défaut UI")
+        saisir(app.descendants(matching: .any)["deficiencyDescriptionField"], "Description du défaut")
+        app.buttons["deficiencyCompanyPicker"].tap()
+        app.buttons["Entreprise UI"].tap()
+        let photo = app.buttons["demoPhotoButton"]
+        rendreVisible(photo, dans: app)
+        photo.tap()
+        let position = app.buttons["demoLocationButton"]
+        rendreVisible(position, dans: app)
+        position.tap()
+        app.buttons["saveDeficiencyButton"].tap()
+        let defect = app.staticTexts["D-001 · Défaut UI"]
+        XCTAssertTrue(defect.waitForExistence(timeout: 10))
+        defect.tap()
+        let avancer = app.buttons["advanceDeficiencyStatusButton"]
+        XCTAssertTrue(avancer.waitForExistence(timeout: 10))
+        avancer.tap()
+        XCTAssertTrue(app.staticTexts["Corrigée"].waitForExistence(timeout: 10))
+        capture("04-deficience-corrigee")
+
+        app.terminate()
+        app.launchArguments = ["--demo"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Projet UI modifié"].waitForExistence(timeout: 10))
+        app.buttons["companiesButton"].tap()
+        XCTAssertTrue(app.staticTexts["Entreprise UI"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Électricité"].exists)
+        app.buttons["Fermer"].tap()
+        app.staticTexts["Projet UI modifié"].tap()
+        app.buttons["Journal"].tap()
+        let presenceRelue = app.staticTexts["Entreprise UI"]
+        rendreVisible(presenceRelue, dans: app)
+        XCTAssertTrue(presenceRelue.exists)
+        let travauxRelus = app.descendants(matching: .any)["journalWorksField"]
+        rendreVisible(travauxRelus, dans: app)
+        XCTAssertEqual(travauxRelus.value as? String, "Travaux UI persistés")
+        app.buttons["Déficiences"].tap()
+        XCTAssertTrue(app.staticTexts["D-001 · Défaut UI"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Corrigée")).firstMatch.exists)
+        capture("05-apres-relancement")
+        app.terminate()
+        app.launchArguments = ["--demo", "--export-demo"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Projet UI modifié"].waitForExistence(timeout: 10))
+    }
+
+    func testApercuFixture() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--preview", "apercu"]
+        app.launch()
+        XCTAssertTrue(app.navigationBars["École secondaire"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Vue d’ensemble"].waitForExistence(timeout: 10))
+        capture("preview-apercu")
+    }
+
+    func testJournalFixture() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--preview", "journal"]
+        app.launch()
+        XCTAssertTrue(app.navigationBars["École secondaire"].waitForExistence(timeout: 10))
+        let travaux = app.descendants(matching: .any)["journalWorksField"]
+        rendreVisible(travaux, dans: app)
+        XCTAssertEqual(travaux.value as? String, "Pose des cloisons et contrôle des ouvertures.")
+        XCTAssertFalse(app.staticTexts["signedJournalStatus"].exists)
+        capture("preview-journal")
+    }
+
+    func testDeficiencesFixture() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--preview", "deficiences"]
+        app.launch()
+        XCTAssertTrue(app.navigationBars["École secondaire"].waitForExistence(timeout: 10))
+        let defaut = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Vitre endommagée")).firstMatch
+        rendreVisible(defaut, dans: app)
+        XCTAssertTrue(defaut.exists)
+        capture("preview-deficiences")
     }
 }
