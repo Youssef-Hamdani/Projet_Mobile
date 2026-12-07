@@ -37,6 +37,17 @@ gh run watch ID --exit-status
 
 La dernière commande récupère `ci-artifacts/ID/index.html`. Le workflow limite la durée du job macOS et réserve ses minutes avant le lancement. Les traces et captures sont conservées un jour sur GitHub.
 
+## IPA iPhone
+
+Le premier IPA Release non signé a été compilé pour un iPhone ARM64 avec le SDK `iphoneos`. Le téléchargement sous Windows utilise GitHub CLI. L’utilisateur signe et installe ensuite le paquet avec Sideloadly. [Exécution et IPA](https://github.com/Youssef-Hamdani/Projet_Mobile/actions/runs/47759614350)
+
+```powershell
+.github/scripts/ios-device.ps1 download -RunId 47759614350
+.github/scripts/ios-device.ps1 build -Ref feat/journal-hardening
+```
+
+La commande `build` utilise le workflow dédié `ios-device.yml` après son enregistrement par GitHub depuis la branche par défaut. Les deux workflows partagent le budget et la file macOS.
+
 En Debug, `--preview apercu`, `--preview journal` et `--preview deficiences` ouvrent les écrans sur un jeu synthétique. `--demo --reset-demo` repart d’un stockage de test vide. `--demo` seul conserve les données entre deux lancements. `--demo --export-demo` exporte les enregistrements de cette base via les repositories. Le mode ordinaire utilise un autre dossier.
 
 ## Suivi

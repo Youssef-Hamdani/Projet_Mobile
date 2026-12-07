@@ -1,6 +1,11 @@
 import Foundation
 import SwiftData
 
+/// Seules les commandes validées du dépôt peuvent ouvrir une mutation de modèle.
+struct MutationChantier {
+    fileprivate init() {}
+}
+
 enum ChantierErreur: LocalizedError {
     case champInvalide(String)
     case introuvable
@@ -46,8 +51,8 @@ enum ChantierErreur: LocalizedError {
 }
 
 @MainActor final class SwiftDataChantierRepository: ProjetRepository, EntrepriseRepository, JournalRepository, DeficienceRepository {
-    let context: ModelContext
-    let fichiers: FichiersChantier
+    private let context: ModelContext
+    private let fichiers: FichiersChantier
     init(context: ModelContext, fichiers: FichiersChantier) { self.context = context; self.fichiers = fichiers }
 
     func listerProjets() throws -> [Projet] {
@@ -55,7 +60,7 @@ enum ChantierErreur: LocalizedError {
     }
 
     func projet(id: UUID) throws -> Projet? {
-        try context.fetch(FetchDescriptor<Projet>()).first { $0.id == id }
+        try context.fetch(FetchDescriptor<Projet>(predicate: #Predicate { $0.id == id })).first
     }
 
     @discardableResult func enregistrerProjet(id: UUID?, brouillon: ProjetBrouillon) throws -> Projet {
@@ -74,16 +79,7 @@ enum ChantierErreur: LocalizedError {
         if let id {
             guard let existant = try projet(id: id) else { throw ChantierErreur.introuvable }
             modele = existant
-            modele.numero = brouillon.numero
-            modele.nom = brouillon.nom
-            modele.client = brouillon.client
-            modele.adresse = brouillon.adresse
-            modele.latitude = brouillon.position?.latitude
-            modele.longitude = brouillon.position?.longitude
-            modele.timeZoneIdentifier = brouillon.timeZoneIdentifier
-            modele.seuilPluieMM = brouillon.seuilPluieMM
-            modele.seuilFroidC = brouillon.seuilFroidC
-            modele.seuilChaleurC = brouillon.seuilChaleurC
+            modele.appliquer(brouillon, autorisation: MutationChantier())
         } else {
             modele = Projet(brouillon: brouillon)
             context.insert(modele)
@@ -96,17 +92,19 @@ enum ChantierErreur: LocalizedError {
         try context.fetch(FetchDescriptor<Entreprise>()).sorted { $0.nom.localizedStandardCompare($1.nom) == .orderedAscending }
     }
 
+    private func entreprise(id: UUID) throws -> Entreprise? {
+        try context.fetch(FetchDescriptor<Entreprise>(predicate: #Predicate { $0.id == id })).first
+    }
+
     @discardableResult func enregistrerEntreprise(id: UUID?, brouillon: EntrepriseBrouillon) throws -> Entreprise {
         try validerTexte(brouillon.nom, champ: "nom")
         try validerTexte(brouillon.corpsMetier, champ: "corps de métier")
         try validerTexte(brouillon.contact, champ: "contact")
         let modele: Entreprise
         if let id {
-            guard let existant = try listerEntreprises().first(where: { $0.id == id }) else { throw ChantierErreur.introuvable }
+            guard let existant = try entreprise(id: id) else { throw ChantierErreur.introuvable }
             modele = existant
-            modele.nom = brouillon.nom
-            modele.corpsMetier = brouillon.corpsMetier
-            modele.contact = brouillon.contact
+            modele.appliquer(brouillon, autorisation: MutationChantier())
         } else {
             modele = Entreprise(brouillon: brouillon)
             context.insert(modele)
@@ -115,35 +113,36 @@ enum ChantierErreur: LocalizedError {
         return modele
     }
 
-    func sauvegarder() throws {
+    private func sauvegarder() throws {
         do { try context.save() } catch { context.rollback(); throw error }
     }
 
-    func validerTexte(_ valeur: String, champ: String) throws {
+    private func validerTexte(_ valeur: String, champ: String) throws {
         guard !valeur.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw ChantierErreur.champInvalide(champ) }
     }
 
     func journal(projetID: UUID, jour: String) throws -> JournalChantier? {
-        try context.fetch(FetchDescriptor<JournalChantier>()).first { $0.projetID == projetID && $0.jour == jour }
+        let cle = "\(projetID.uuidString):\(jour)"
+        return try context.fetch(FetchDescriptor<JournalChantier>(predicate: #Predicate { $0.cleProjetJour == cle })).first
     }
 
     func listerJournaux(projetID: UUID) throws -> [JournalChantier] {
-        try context.fetch(FetchDescriptor<JournalChantier>()).filter { $0.projetID == projetID }.sorted { $0.jour > $1.jour }
+        try context.fetch(FetchDescriptor<JournalChantier>(
+            predicate: #Predicate { $0.projetID == projetID }, sortBy: [SortDescriptor(\.jour, order: .reverse)]
+        ))
     }
 
     func listerPresences(journalID: UUID) throws -> [Presence] {
-        try context.fetch(FetchDescriptor<Presence>()).filter { $0.journalID == journalID }
+        try context.fetch(FetchDescriptor<Presence>(predicate: #Predicate { $0.journalID == journalID }))
     }
 
     @discardableResult func enregistrerJournal(id: UUID?, projetID: UUID, jour: String, brouillon: JournalBrouillon) throws -> JournalChantier {
         guard try projet(id: projetID) != nil else { throw ChantierErreur.introuvable }
         guard jourValide(jour) else { throw ChantierErreur.champInvalide("jour") }
-        let entreprises = try listerEntreprises()
-        let ids = Set(entreprises.map(\.id))
         var presentes = Set<UUID>()
         for presence in brouillon.presences {
-            guard ids.contains(presence.entrepriseID), presence.effectif >= 0,
-                  presentes.insert(presence.entrepriseID).inserted else { throw ChantierErreur.champInvalide("présences") }
+            guard presence.effectif >= 0, presentes.insert(presence.entrepriseID).inserted,
+                  try entreprise(id: presence.entrepriseID) != nil else { throw ChantierErreur.champInvalide("présences") }
         }
         if let meteo = brouillon.meteo {
             guard meteo.temperature?.isFinite != false, meteo.precipitations?.isFinite != false,
@@ -160,8 +159,7 @@ enum ChantierErreur: LocalizedError {
         let modele: JournalChantier
         if let existant {
             modele = existant
-            modele.travaux = brouillon.travaux
-            modele.meteo = brouillon.meteo
+            try modele.appliquer(brouillon, autorisation: MutationChantier())
         } else {
             modele = JournalChantier(projetID: projetID, jour: jour, brouillon: brouillon)
             context.insert(modele)
@@ -175,43 +173,43 @@ enum ChantierErreur: LocalizedError {
     }
 
     func signerJournal(id: UUID, reference: String) throws {
-        guard let modele = try context.fetch(FetchDescriptor<JournalChantier>()).first(where: { $0.id == id }) else { throw ChantierErreur.introuvable }
+        guard let modele = try context.fetch(FetchDescriptor<JournalChantier>(predicate: #Predicate { $0.id == id })).first
+            else { throw ChantierErreur.introuvable }
         guard modele.signatureReference == nil else { throw ChantierErreur.journalSigne }
         guard fichiers.existe(reference) else { throw ChantierErreur.champInvalide("signature") }
-        modele.signatureReference = reference
-        modele.signeLe = .now
+        try modele.signer(reference: reference, autorisation: MutationChantier())
         try sauvegarder()
     }
 
     func listerDeficiences(projetID: UUID) throws -> [Deficience] {
-        try context.fetch(FetchDescriptor<Deficience>()).filter { $0.projetID == projetID }.sorted { $0.numero < $1.numero }
+        try context.fetch(FetchDescriptor<Deficience>(
+            predicate: #Predicate { $0.projetID == projetID }, sortBy: [SortDescriptor(\.numero)]
+        ))
     }
 
     @discardableResult func creerDeficience(projetID: UUID, brouillon: DeficienceBrouillon) throws -> Deficience {
         guard let projet = try projet(id: projetID) else { throw ChantierErreur.introuvable }
-        guard try listerEntreprises().contains(where: { $0.id == brouillon.entrepriseID }) else { throw ChantierErreur.introuvable }
+        guard try entreprise(id: brouillon.entrepriseID) != nil else { throw ChantierErreur.introuvable }
         try validerTexte(brouillon.titre, champ: "titre")
         try validerTexte(brouillon.details, champ: "description")
         guard !brouillon.photoReferences.isEmpty, brouillon.photoReferences.allSatisfy({ fichiers.existe($0) }) else { throw ChantierErreur.champInvalide("photos") }
         guard (-90...90).contains(brouillon.position.latitude), (-180...180).contains(brouillon.position.longitude) else { throw ChantierErreur.champInvalide("coordonnées") }
-        guard projet.prochainNumeroDef > 0, projet.prochainNumeroDef < Int.max else { throw ChantierErreur.champInvalide("numéro") }
-        let modele = Deficience(projetID: projetID, numero: projet.prochainNumeroDef, brouillon: brouillon)
-        projet.prochainNumeroDef += 1
+        let numero = try projet.attribuerNumero(autorisation: MutationChantier())
+        let modele = Deficience(projetID: projetID, numero: numero, brouillon: brouillon)
         context.insert(modele)
         for reference in brouillon.photoReferences {
             let photo = PhotoDeficience(cheminFichier: reference)
             context.insert(photo)
-            modele.photos.append(photo)
+            modele.joindre(photo, autorisation: MutationChantier())
         }
         try sauvegarder()
         return modele
     }
 
     func transitionDeficience(id: UUID, vers: StatutDeficience) throws {
-        guard let modele = try context.fetch(FetchDescriptor<Deficience>()).first(where: { $0.id == id }) else { throw ChantierErreur.introuvable }
-        guard modele.statut.suivant == vers else { throw ChantierErreur.transitionInvalide }
-        modele.statut = vers
-        if vers == .corrigee { modele.corrigeeLe = .now }
+        guard let modele = try context.fetch(FetchDescriptor<Deficience>(predicate: #Predicate { $0.id == id })).first
+            else { throw ChantierErreur.introuvable }
+        try modele.avancer(vers: vers, autorisation: MutationChantier())
         try sauvegarder()
     }
 

@@ -7,7 +7,7 @@ struct ProjetsView: View {
     let entreprises: any EntrepriseRepository
     var section: SectionProjet = .apercu
     var projetID: UUID? = nil
-    let detail: (Projet, Binding<SectionProjet>) -> AnyView
+    let detail: (Projet, SectionProjet, Binding<Bool>) -> AnyView
     @State private var liste: [Projet] = []
     @State private var erreur: String?
     @State private var creation = false
@@ -74,37 +74,18 @@ private struct ProjetDestination: View {
     let id: UUID
     let section: SectionProjet
     let repository: any ProjetRepository
-    let detail: (Projet, Binding<SectionProjet>) -> AnyView
+    let detail: (Projet, SectionProjet, Binding<Bool>) -> AnyView
     let rafraichir: () -> Void
     @State private var projet: Projet?
     @State private var modification = false
     @State private var erreur: String?
-    @State private var sectionChoisie: SectionProjet?
 
     var body: some View {
         Group {
             if let projet {
-                let selection = Binding(get: { sectionChoisie ?? section }, set: { sectionChoisie = $0 })
-                detail(projet, selection)
-                    .safeAreaInset(edge: .bottom, spacing: 0) {
-                    Picker("Section", selection: selection) {
-                        Text("Aperçu").tag(SectionProjet.apercu)
-                        Text("Journal").tag(SectionProjet.journal)
-                        Text("Déficiences").tag(SectionProjet.deficiences)
-                    }
-                    .pickerStyle(.segmented)
-                    .accessibilityIdentifier("projectSectionPicker")
-                    .padding(.horizontal)
-                    .padding(.vertical, 8)
-                    .background(.bar)
-                    }
+                detail(projet, section, $modification)
                     .navigationTitle(projet.nom)
                     .navigationBarTitleDisplayMode(.inline)
-                    .toolbar {
-                        ToolbarItem(placement: .topBarTrailing) {
-                            Button("Modifier le projet", systemImage: "pencil") { modification = true }.accessibilityIdentifier("editProjectButton")
-                        }
-                    }
                     .sheet(isPresented: $modification) {
                         FormulaireProjet(repository: repository, projet: projet) { _ in charger(); rafraichir() }
                     }

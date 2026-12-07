@@ -1,6 +1,31 @@
 import XCTest
 import SwiftData
+import PDFKit
+import PencilKit
+import UIKit
 @testable import JournalDeChantier
+
+@MainActor
+private final class MeteoControlee: MeteoService {
+    var debut: XCTestExpectation?
+    private(set) var nombreRequetes = 0
+    private var attente: CheckedContinuation<MeteoSaisie, Error>?
+
+    func obtenir(position: PositionChantier, jour: String, fuseau: String) async throws -> MeteoSaisie {
+        nombreRequetes += 1
+        return try await withCheckedThrowingContinuation { continuation in
+            attente = continuation
+            debut?.fulfill()
+        }
+    }
+
+    func repondre(_ temperature: Double) {
+        let continuation = attente
+        attente = nil
+        continuation?.resume(returning: MeteoSaisie(temperature: temperature, precipitations: 0,
+                                                     conditions: "Couvert", source: .api, modifieeManuellement: false))
+    }
+}
 
 @MainActor
 final class SiteJournalStoreTests: XCTestCase {
@@ -28,6 +53,188 @@ final class SiteJournalStoreTests: XCTestCase {
         DeficienceBrouillon(titre: "Défaut", details: "Description", gravite: .majeure,
                             entrepriseID: entreprise.id, echeance: echeance, photoReferences: photos,
                             position: PositionChantier(latitude: 46, longitude: -73))
+    }
+
+    private func date(_ valeur: String) throws -> Date {
+        try XCTUnwrap(ISO8601DateFormatter().date(from: valeur))
+    }
+
+    private func journalEdition(avecPosition: Bool = false) throws -> (JournalViewModel, SwiftDataChantierRepository, MeteoControlee) {
+        let (repository, fichiers) = try fixture()
+        let position = avecPosition ? PositionChantier(latitude: 46, longitude: -73) : nil
+        let projet = try repository.enregistrerProjet(id: nil, brouillon: ProjetBrouillon(
+            numero: "P-01", nom: "Chantier", client: "Client", adresse: "Adresse", position: position
+        ))
+        let meteo = MeteoControlee()
+        let modele = JournalViewModel(projet: projet, journaux: repository, entreprises: repository,
+                                      meteoService: meteo, fichiers: fichiers, date: try date("2026-12-06T17:00:00Z"))
+        return (modele, repository, meteo)
+    }
+
+    func testEchecEnregistrementRefuseSortieEtConserveBrouillon() async throws {
+        let (modele, repository, _) = try journalEdition()
+        await modele.charger()
+        XCTAssertFalse(modele.aDesModifications)
+        modele.travaux = "Coulage"
+        modele.precipitations = "-1"
+        XCTAssertFalse(modele.autoriserSortie(.annuler))
+        XCTAssertFalse(modele.autoriserSortie(.enregistrer))
+        XCTAssertTrue(modele.aDesModifications)
+        XCTAssertEqual(modele.travaux, "Coulage")
+        XCTAssertNil(try repository.journal(projetID: modele.projet.id, jour: modele.jour))
+        modele.precipitations = "2"
+        XCTAssertTrue(modele.autoriserSortie(.enregistrer))
+        XCTAssertFalse(modele.aDesModifications)
+        let ancienJour = modele.jour
+        modele.changerDate(try date("2026-12-07T17:00:00Z"))
+        await modele.charger()
+        XCTAssertTrue(modele.travaux.isEmpty)
+        XCTAssertEqual(try repository.journal(projetID: modele.projet.id, jour: ancienJour)?.travaux, "Coulage")
+    }
+
+    func testMeteoPrefillPropreEtValeurManuelleProtegee() async throws {
+        let (modele, _, meteo) = try journalEdition(avecPosition: true)
+        let debut = expectation(description: "préremplissage")
+        meteo.debut = debut
+        let chargement = Task { await modele.charger() }
+        await fulfillment(of: [debut], timeout: 3)
+        meteo.repondre(10)
+        await chargement.value
+        XCTAssertEqual(modele.temperature, "10.0")
+        XCTAssertFalse(modele.aDesModifications)
+        modele.temperature = "12"
+        await modele.recupererMeteo()
+        XCTAssertEqual(meteo.nombreRequetes, 1)
+        XCTAssertTrue(modele.enregistrer())
+        await modele.charger()
+        await modele.recupererMeteo()
+        XCTAssertEqual(meteo.nombreRequetes, 1)
+        XCTAssertTrue(modele.meteoManuelleProtegee)
+        let demande = expectation(description: "remplacement confirmé")
+        meteo.debut = demande
+        let remplacement = Task { await modele.recupererMeteo(remplacerManuelle: true) }
+        await fulfillment(of: [demande], timeout: 3)
+        meteo.repondre(15)
+        await remplacement.value
+        XCTAssertEqual(modele.temperature, "15.0")
+        XCTAssertTrue(modele.aDesModifications)
+    }
+
+    func testReponseMeteoIgnoreeApresSaisieChangementDeJourEtSignature() async throws {
+        let (modele, repository, meteo) = try journalEdition(avecPosition: true)
+        try repository.enregistrerJournal(id: nil, projetID: modele.projet.id, jour: modele.jour, brouillon: .init())
+        await modele.charger()
+
+        let debutSaisie = expectation(description: "requête avant saisie")
+        meteo.debut = debutSaisie
+        let pendantSaisie = Task { await modele.recupererMeteo() }
+        await fulfillment(of: [debutSaisie], timeout: 3)
+        modele.temperature = "8"
+        modele.temperature = ""
+        meteo.repondre(10)
+        await pendantSaisie.value
+        XCTAssertTrue(modele.temperature.isEmpty)
+
+        let debutJour = expectation(description: "requête du premier jour")
+        meteo.debut = debutJour
+        let ancienJour = Task { await modele.recupererMeteo() }
+        await fulfillment(of: [debutJour], timeout: 3)
+        modele.changerDate(try date("2026-12-07T17:00:00Z"))
+        try repository.enregistrerJournal(id: nil, projetID: modele.projet.id, jour: modele.jour, brouillon: .init())
+        await modele.charger()
+        meteo.repondre(18)
+        await ancienJour.value
+        XCTAssertTrue(modele.temperature.isEmpty)
+
+        let debutSignature = expectation(description: "requête avant signature")
+        meteo.debut = debutSignature
+        let avantSignature = Task { await modele.recupererMeteo() }
+        await fulfillment(of: [debutSignature], timeout: 3)
+        XCTAssertTrue(modele.signer(dessinSignature()))
+        meteo.repondre(22)
+        await avantSignature.value
+        XCTAssertTrue(modele.verrouille)
+        XCTAssertTrue(modele.temperature.isEmpty)
+    }
+
+    private func dessinSignature() -> PKDrawing {
+        let points = [CGPoint(x: 10, y: 12), CGPoint(x: 24, y: 30), CGPoint(x: 45, y: 9)].enumerated().map { index, point in
+            PKStrokePoint(location: point, timeOffset: Double(index) * 0.1, size: CGSize(width: 5, height: 5),
+                          opacity: 1, force: 1, azimuth: 0, altitude: .pi / 2)
+        }
+        let trace = PKStrokePath(controlPoints: points, creationDate: .now)
+        return PKDrawing(strokes: [PKStroke(ink: PKInk(.pen, color: .black), path: trace, transform: .identity, mask: nil)])
+    }
+
+    func testIndicateursAuChangementDeJourEtApresCorrection() throws {
+        let (repository, fichiers) = try fixture()
+        let chantier = try projet(repository)
+        let employeur = try entreprise(repository)
+        let photo = try fichiers.conserver(Data([1]), extensionFichier: "jpg")
+        let avant = try date("2026-12-07T04:59:00Z")
+        let apres = try date("2026-12-07T05:00:00Z")
+        let fiche = try repository.creerDeficience(projetID: chantier.id, brouillon: brouillonDeficience(entreprise: employeur, photos: [photo], echeance: avant))
+        let meteo = MeteoSaisie(temperature: 7, precipitations: 12, conditions: "Pluie", source: .manuelle, modifieeManuellement: true)
+        let journal = try repository.enregistrerJournal(id: nil, projetID: chantier.id, jour: "2026-12-06", brouillon: .init(meteo: meteo))
+        let signature = try fichiers.conserver(Data([1]), extensionFichier: "signature")
+        try repository.signerJournal(id: journal.id, reference: signature)
+        let veille = IndicateursChantier(projet: chantier, journaux: [journal], deficiences: [fiche], date: avant)
+        XCTAssertEqual(veille.etatJournal, "Signé")
+        XCTAssertEqual(veille.enRetard, 0)
+        let lendemain = IndicateursChantier(projet: chantier, journaux: [journal], deficiences: [fiche], date: apres)
+        XCTAssertEqual(lendemain.enRetard, 1)
+        XCTAssertEqual(lendemain.etatJournal, "À créer")
+        XCTAssertEqual(lendemain.intemperies, 1)
+        try repository.transitionDeficience(id: fiche.id, vers: .corrigee)
+        try repository.enregistrerProjet(id: chantier.id, brouillon: .init(
+            numero: chantier.numero, nom: chantier.nom, client: chantier.client, adresse: chantier.adresse, seuilPluieMM: 13
+        ))
+        let corrige = IndicateursChantier(projet: chantier, journaux: [journal], deficiences: [fiche], date: apres)
+        XCTAssertEqual(corrige.ouvertes, 0)
+        XCTAssertEqual(corrige.enRetard, 0)
+        XCTAssertEqual(corrige.intemperies, 0)
+    }
+
+    func testRapportsPDFAvecSignaturePhotoEtPagination() throws {
+        let (repository, fichiers) = try fixture()
+        let chantier = try projet(repository)
+        let societe = try entreprise(repository)
+        let rendu = UIGraphicsImageRenderer(size: CGSize(width: 200, height: 100)).image { contexte in
+            UIColor.systemOrange.setFill()
+            contexte.fill(CGRect(x: 0, y: 0, width: 200, height: 100))
+        }
+        let photo = try fichiers.conserver(try XCTUnwrap(rendu.jpegData(compressionQuality: 0.8)), extensionFichier: "jpg")
+        try repository.creerDeficience(projetID: chantier.id, brouillon: brouillonDeficience(entreprise: societe, photos: [photo]))
+        let journal = try repository.enregistrerJournal(id: nil, projetID: chantier.id, jour: "2026-12-06", brouillon: .init(
+            travaux: String(repeating: "Inspection et travaux dans la zone A. ", count: 150) + "Derniere ligne du chantier.",
+            presences: [PresenceBrouillon(entrepriseID: societe.id, effectif: 4)]
+        ))
+        let signature = try fichiers.conserver(dessinSignature().dataRepresentation(), extensionFichier: "signature")
+        try repository.signerJournal(id: journal.id, reference: signature)
+        let modele = TableauProjetViewModel()
+        modele.actualiser(projet: chantier, journaux: repository, deficiences: repository)
+        modele.journalID = journal.id
+        for quotidien in [true, false] {
+            modele.preparerRapport(projet: chantier, journaux: repository, entreprises: repository, fichiers: fichiers, quotidien: quotidien)
+            let url = try XCTUnwrap(modele.urlRapport, modele.erreur ?? "")
+            defer { try? FileManager.default.removeItem(at: url) }
+            let pdf = try XCTUnwrap(PDFDocument(url: url))
+            let contenu = (0..<pdf.pageCount).compactMap { pdf.page(at: $0)?.string }
+                .joined(separator: " ").split(whereSeparator: \.isWhitespace).joined(separator: " ")
+            XCTAssertTrue(contenu.contains("Chantier"))
+            if quotidien {
+                XCTAssertGreaterThan(pdf.pageCount, 1)
+                XCTAssertTrue(contenu.contains("Derniere ligne du chantier."))
+                XCTAssertTrue(contenu.contains("Signature du journal"))
+            } else {
+                XCTAssertTrue(contenu.contains("D-001"))
+                XCTAssertTrue(contenu.contains("Photo 1"))
+            }
+            let piece = XCTAttachment(contentsOfFile: url)
+            piece.name = quotidien ? "rapport-journal-signe.pdf" : "rapport-deficiences.pdf"
+            piece.lifetime = .keepAlways
+            add(piece)
+        }
     }
 
     func testRefuseDeuxCreationsEtAutoriseModification() throws {

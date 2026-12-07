@@ -144,6 +144,31 @@ final class JournalDeChantierUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Projet UI modifié"].waitForExistence(timeout: 10))
     }
 
+    func testJournalModifieDemandeConfirmationSectionEtRetour() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--preview", "journal"]
+        app.launch()
+        let travaux = app.descendants(matching: .any)["journalWorksField"]
+        rendreVisible(travaux, dans: app)
+        saisir(travaux, " Ajout non enregistré.")
+        let terminer = app.buttons["Terminé"]
+        if terminer.exists { terminer.tap() }
+
+        app.buttons["Aperçu"].tap()
+        let annuler = app.buttons["Annuler"]
+        XCTAssertTrue(annuler.waitForExistence(timeout: 5))
+        annuler.tap()
+        XCTAssertTrue((travaux.value as? String ?? "").contains("Ajout non enregistré."))
+
+        let retour = app.buttons["leaveProjectButton"]
+        XCTAssertTrue(retour.waitForExistence(timeout: 5))
+        retour.tap()
+        let abandonner = app.buttons["Abandonner les modifications"]
+        XCTAssertTrue(abandonner.waitForExistence(timeout: 5))
+        abandonner.tap()
+        XCTAssertTrue(app.navigationBars["Projets"].waitForExistence(timeout: 10))
+    }
+
     func testApercuFixture() {
         let app = XCUIApplication()
         app.launchArguments = ["--preview", "apercu"]

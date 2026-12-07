@@ -19,8 +19,8 @@ struct JournalDeChantierApp: App {
                     entreprises: dependances.repository,
                     section: dependances.sectionInitiale,
                     projetID: dependances.projetInitial
-                ) { projet, section in
-                    AnyView(ProjetSectionsView(projet: projet, section: section, dependances: dependances))
+                ) { projet, section, modification in
+                    AnyView(ProjetSectionsView(projet: projet, section: section, modification: modification, dependances: dependances))
                 }
                 .environment(\.locale, Locale(identifier: "fr_CA"))
                 .task {
