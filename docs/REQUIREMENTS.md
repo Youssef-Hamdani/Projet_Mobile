@@ -1,68 +1,44 @@
 # Matrice des exigences — Journal de chantier
 
-Sources : **É** = `../Projet_IOS_Journal_de_chantier.pdf` (pages imprimées); **C** = `../20261127000134_Plan_conception_Journal_de_chantier_Remise1_MAQUETTES_MAJ-1.pdf` (pages imprimées); **C1** = conception initiale `../../remise1/Plan_conception_Journal_de_chantier_Remise1_FINAL.pdf`. La conception fournie porte encore la mention « version initiale »; elle n'est pas une preuve que les écarts finaux ont été documentés.
+**Sources.** É = énoncé original « Projet de session », pages imprimées. C = conception remise 1 avec maquettes, pages imprimées. La colonne « Preuve » distingue les contrôles automatisés, la vérification manuelle déclarée et les contrôles à documenter.
 
-Le prototype initial ne gérait qu’une liste de journaux en mémoire. La branche de développement implémente les flux ci-dessous. Les preuves de compilation et d’exécution sont attachées à la [demande d’intégration](https://github.com/Youssef-Hamdani/Projet_Mobile/pull/29); la mention « implémenté » décrit le code.
+## Révision de référence
 
-Le commit `2a38ca2` a obtenu **14 tests réussis sur 14**. Le scénario UI crée et modifie un projet et une entreprise, enregistre un journal avec présence, corrige puis vérifie la déficience, relance l’application et retrouve la fiche ainsi que sa photo. Le rapport contient aussi trois aperçus synthétiques et le JSON relu depuis le stockage. [Exécution et artefacts](https://github.com/Youssef-Hamdani/Projet_Mobile/actions/runs/47755260673)
+- **Automatisé.** Le commit `a5df45bff75cc74366486e4802dd3251bbeccfa2` a réussi **22 tests sur 22** (15 tests métier et d’intégration, 7 tests UI) sous Xcode 16.4, sur iPhone 16 Pro simulé sous iOS 18.5. La même exécution a produit et contrôlé l’IPA Release ARM64 pour iPhone. Les captures, les rapports PDF et le JSON de démonstration reposent sur des données synthétiques. [GitHub Actions 47769607760](https://github.com/Youssef-Hamdani/Projet_Mobile/actions/runs/47769607760)
+- **Manuel déclaré par l’auteur.** Application installée avec Sideloadly et testée sur son iPhone physique. Il déclare le périmètre fonctionnel complet et les essais corrects. Ses retours pendant le développement mentionnent la météo, le GPS et la saisie tactile de la signature. Le retour final est global et ne fournit pas de relevé daté par scénario. La CI et la vérification physique sont deux preuves distinctes.
 
-## Obligatoire — énoncé
+## Exigences obligatoires
 
-| Exigence | Source | Implémentation et vérification |
-|---|---|---|
-| Projets : créer, modifier, consulter numéro, nom, client, adresse, position par GPS ou carte | É p. 2 | `ProjetsView`, `PositionPicker`, dépôt. Création et édition couvertes par scénario UI. Carte et permission à vérifier avec un simulateur ou appareil configuré. |
-| Un journal par projet et jour, météo automatique et modifiable, effectifs par entreprise, travaux libres | É p. 2–3 | `JournalProjetView`, `OpenMeteoService`, dépôt. Tests métier et scénario UI avec service de test. Vérifier Open-Meteo en direct et le retour hors ligne. |
-| Déficiences : titre, description, gravité, responsable, échéance, photo obligatoire, GPS et cycle ouverte → corrigée → vérifiée | É p. 2–3 | `DeficiencesProjetView`, dépôt, Pièces. Scénario UI avec photo et position synthétiques. Tester aussi PhotosPicker et la position réelle. |
-| Entreprises : nom, métier, contact | É p. 2 | Répertoire et dépôt. Scénario UI de création puis édition. |
-| Recherche et filtres par statut, gravité, entreprise et retard | É p. 2 | Liste des déficiences et calcul de retard partagé. Tester les combinaisons de filtres dans l’application. |
-| PDF partageable d'un journal et de la liste des déficiences du projet | É p. 2 | `RapportPDFService` et `ShareLink`. Vérifier le contenu rendu et le partage dans iOS. |
-| Persistance locale hors ligne et récupération au lancement | É p. 1–3 | SwiftData et fichiers locaux. Scénario d’arrêt et de relancement sur un magasin de test; essai en mode avion à effectuer. |
-| Règles et tests : journal unique, retard, saut de statut interdit, numérotation jamais réutilisée, seuils configurables | É p. 2–3 | Tests unitaires de dépôt et de modèle. Les seuils se modifient dans le formulaire de projet. |
-| Swift/SwiftUI natif, architecture d’un cours et stockage justifiés, service web asynchrone, capacité iOS, tests, GitLab, justification des bibliothèques tierces | É p. 3 | SwiftUI, MVVM, SwiftData, URLSession, Core Location, PhotosUI. Aucun package tiers. Migration GitLab différée. |
-
-## Engagements de conception
-
-| Engagement | Source | Implémentation et vérification |
-|---|---|---|
-| Deux niveaux 2 retenus : signature et verrouillage, tableau de bord avec compteurs et journal du jour | C p. 4, 6, 8; É p. 2 | PencilKit, vérification d’écriture dans le dépôt et calculs de l’aperçu. Confirmer la signature réelle avec le simulateur. |
-| MVVM pragmatique, repositories, services, injection, fichiers locaux et Open-Meteo | C p. 2 | Point d’entrée `DependancesChantier`, ViewModels observables pour le journal et le tableau de bord. Voir [architecture](ARCHITECTURE.md). |
-| Relations projet, journal, présence, entreprise, déficience et pièces | C p. 3–4 | UUID pour les références. Météo intégrée au journal, fichiers photo référencés dans la déficience. |
-| Météo manuelle, protection contre une réponse tardive, conservation du brouillon, date civile et historique | C p. 4–5, 9 | Garde du ViewModel sur la date, la requête et les valeurs courantes. Toronto modifiable par chantier. Axe de vérification manuelle pour l’API et le mode avion. |
-| Navigation projets → tableau de bord → journaux/déficiences et cycle signé immuable | C p. 5–7 | NavigationStack, sélecteur par projet et feuilles de saisie. Aperçus synthétiques du tableau, du journal et des déficiences. |
-
-## Facultatif et hors portée choisie
-
-| Fonctionnalité | Source | Statut |
-|---|---|---|
-| Autres niveaux 2 : inspections, notifications, photos avant/après, carte géolocalisée | É p. 2 | Non retenus dans C p. 8; ne pas les présenter comme exigences individuelles obligatoires. |
-| Niveau 3 : déficiences sur plan PDF ou OCR des bons de livraison, au maximum une | É p. 2; C p. 8 | Facultatif, aucune retenue. |
-| Android / multiplateforme | É p. 5; C p. 8 | Analyse exigée, pas une application Android à réaliser; recommandation argumentée déjà présente dans la conception fournie. |
-
-## Remise, suivi et points ouverts
-
-| Livrable ou contrôle | Source | État |
-|---|---|---|
-| Code sur GitLab branche principale, compilation et exécution simulateur, README | É p. 6 | Développement sur GitHub privé, transfert GitLab différé par l’auteur. README actualisé. |
-| Conception finale à jour et section Écarts | É p. 5–6; C1 et C | [Conception PDF révisée](CONCEPTION.pdf) et [écarts](ECARTS.md). |
-| Avis de modification intégré et décrit | É p. 1, 6, 9 | L’auteur a confirmé son annulation par le professeur le 7 décembre. Aucune nouvelle exigence à implanter. |
-| Journal IA : 5 à 10 interactions significatives | É p. 3, 6 | Six entrées de travail documentées dans [ai-journal](ai-journal/). |
-| Tableau Trello ou GitLab accessible à l'enseignant et tenu à jour, commits réguliers et branches | É p. 6 | GitHub Projects est le suivi actif choisi par l’auteur. Les 28 cartes Trello ont été importées. Accès enseignant différé. |
-| Entrevue individuelle de 15 minutes sur poste; expliquer code, flux, modification et décisions | É p. 6, 8–9 | Non vérifiable par lecture statique; l'étudiant doit pouvoir expliquer personnellement le travail. |
-
-**Environnement scolaire.** Le plan de cours `Mobile/plan_de_cours_mobile.pdf` nomme Xcode sans version. Le chapitre 8 fait référence à Xcode 26 pour l’isolation de l’acteur principal des nouveaux projets Swift. Le chapitre 12 présente les repositories et l’injection des sources; le chapitre 11 présente `@Observable` et `NavigationStack`. Le projet cible iOS 17. La CI a sélectionné Xcode 16.4 (16F6) et un iPhone 16 Pro sous iOS 18.5. La version du poste scolaire reste inconnue. [Inventaire CI](https://github.com/Youssef-Hamdani/Projet_Mobile/actions/runs/47752789923/job/146409312790)
-
-**Décision de l'utilisateur pour les dates :** fuseau `America/Toronto` par défaut, modifiable par projet; proposer le fuseau actuel du système si ce choix peut rester stable. Tester l'unicité des jours civils, les changements de fuseau et les transitions d'heure d'été.
-
-## Vérifications de durcissement
-
-| Point | Nature | Vérification |
+| Exigence | Source | Implémentation et preuve |
 | --- | --- | --- |
-| Protection du brouillon et de la météo manuelle | Fiabilité des parcours de journal, É p. 2 et C p. 4–5 | Test UI de la confirmation de navigation et service météo contrôlable dans les tests du ViewModel. |
-| Invariants et retards | Obligatoire, É p. 2–3 | Dépôt à écritures contrôlées. Tests des mutations signées, de la numérotation, des transitions et du basculement du jour civil. |
-| PDF partageables | Obligatoire, É p. 2 | Contrôler le contenu avec PDFKit, dont le texte long et sa pagination. Le partage système reste à tester sur l’appareil. |
-| Tracé de signature et photographies intégrés aux PDF | Amélioration de présentation | Exemples synthétiques générés depuis les pièces locales et joints à l’exécution CI. |
-| IPA iPhone Release sans signature | Outillage de déploiement | Compilation, intégrité de l’archive et exécutable ARM64 iOS vérifiés. Signature et installation physiques à confirmer. [Exécution du socle](https://github.com/Youssef-Hamdani/Projet_Mobile/actions/runs/47759614350) |
+| Créer, modifier et consulter les projets, choisir leur position par GPS ou carte | É p. 2 | `ProjetsView`, `PositionPicker`, `ProjetRepository`. XCTest UI crée et modifie un projet. L’auteur a confirmé le fonctionnement du GPS sur iPhone pendant les essais. |
+| Un journal par projet et par jour, météo automatique et éditable, effectifs par entreprise et travaux libres | É p. 2–3 | `JournalViewModel`, `OpenMeteoService`, `enregistrerJournal`. Tests d’unicité et de présences, de protection météo et de persistance UI. Le service de la CI est simulé. L’auteur a confirmé le fonctionnement de la météo sur iPhone pendant les essais. |
+| Déficience avec titre, description, gravité, responsable, échéance, photo et position, cycle ouverte → corrigée → vérifiée | É p. 2–3 | `DeficiencesProjetView`, dépôt et pièces. Le scénario UI crée la fiche, utilise une photo et une position synthétiques et passe par les deux transitions. Tests de photo obligatoire, échéance, numérotation et refus du saut. |
+| Gérer les entreprises, avec nom, métier et contact | É p. 2 | Le scénario UI crée et modifie une entreprise et relit son identité. Les écritures sont contrôlées par le dépôt. |
+| Rechercher et filtrer les déficiences par statut, gravité, entreprise et retard | É p. 2 | `DeficiencesProjetView.resultats` applique les filtres cumulables. Le retard est testé au niveau métier. La CI ne couvre pas chaque combinaison de filtres. |
+| PDF partageable d’un journal et des déficiences du projet | É p. 2 | `RapportsProjetView`, `TableauProjetViewModel.preparerRapport`, `RapportPDFService`, Quick Look et `ShareLink`. XCTest vérifie la pagination et l’encre visible dans le PDF, puis les deux confirmations UI. Le compte rendu manuel ne détaille pas les destinations de partage testées. |
+| Récupérer les données locales sans connexion | É p. 2–3 | SwiftData et pièces locales. Le scénario UI arrête puis relance l’app et retrouve les enregistrements et la photo. Essai physique dédié en mode avion non détaillé. |
+| Tester les règles métier | É p. 2–3 | XCTest couvre l’unicité, les effectifs, le retard, la numérotation sans réutilisation, le cycle, les seuils et l’interdiction d’écrire après signature. |
+| Swift et SwiftUI natifs, architecture et stockage justifiés, API asynchrone et capacité iOS | É p. 3 | MVVM pragmatique, SwiftData, URLSession, Core Location, MapKit, PhotosUI et PencilKit. Aucun package Swift tiers. |
+| Code versionné sur GitLab | É p. 3, 6 | GitHub `main` est au commit testé. Migration GitLab différée par l’auteur. Acceptation d’un dépôt GitHub par l’enseignant non confirmée. |
 
-La migration des associations UUID en relations SwiftData a été différée par décision de l’auteur. Les références UUID et la clé d’unicité du journal restent en place.
+## Périmètre choisi et décisions
 
-Le commit `06ffe99` a réussi **20 tests sur 20** sur le simulateur iOS. Les deux PDF ont été récupérés, ouverts et vérifiés. Le journal de test comprend trois pages avec un tracé de signature intégré. Le rapport de déficiences comprend une page avec une photo intégrée. [Rapport et artefacts CI](https://github.com/Youssef-Hamdani/Projet_Mobile/actions/runs/47760612685)
+| Élément | Source | État |
+| --- | --- | --- |
+| Signature tactile et verrouillage | É p. 2–3, C p. 4, 6, 8 | Un test UI trace et signe, puis vérifie le verrouillage. Le dépôt refuse les nouvelles écritures et le test PDF contrôle le tracé. L’auteur a confirmé avoir pu signer sur iPhone. |
+| Tableau de bord du projet | É p. 2, C p. 6–8 | Aperçu avec le journal du jour, les déficiences ouvertes ou en retard et les intempéries. Tests de basculement du jour civil, de correction et de seuils. |
+| MVVM pragmatique et stockage local | C p. 2–5 | Les vues et ViewModels passent par les contrats du dépôt. Associations UUID validées par le dépôt. Relation SwiftData inverse et cascade entre déficience et photos. |
+| Fuseau par chantier et navigation | C p. 4–7 | Toronto par défaut et modifiable. Le raccourci copie le fuseau de l’appareil. Les onglets natifs remplacent le sélecteur des maquettes. Le parcours UI vérifie la protection du brouillon. |
+| Autres fonctions de niveau 2 et niveau 3 | É p. 2, C p. 8 | Inspections, rappels, photos avant/après, carte de toutes les déficiences, plan annoté et OCR hors du périmètre retenu. |
+| Analyse Android | É p. 5, C p. 8 | Comparaison documentée dans la conception finale. Une application Android ne fait pas partie de la remise. |
+
+## Remise et preuves ouvertes
+
+| Livrable | État |
+| --- | --- |
+| Conception finale, Écarts, README | [Conception PDF](CONCEPTION.pdf), [Écarts](ECARTS.md), [README](../README.md). Le PDF de conception inclut ses propres Écarts. |
+| Avis de modification | L’auteur rapporte que l’enseignant l’a annulé. Aucun avis écrit distinct n’a été reçu et aucune intégration n’a été nécessaire selon ce retour. |
+| Journal d’utilisation de l’IA | [Huit interactions significatives](ai-journal/) documentent les demandes, les décisions ou retours de l’auteur et les interventions de Codex. |
+| Tableau de suivi et accès enseignant | GitHub Projects est le tableau actif choisi par l’auteur. Trello est conservé comme historique. L’accès enseignant et l’acceptation de la plateforme de remplacement restent à confirmer. |
+| Entrevue | [Guide d’entrevue](ORAL_GUIDE.md). Démonstration et modification en direct sur un poste Xcode. La version exacte du poste de l’école reste inconnue. |

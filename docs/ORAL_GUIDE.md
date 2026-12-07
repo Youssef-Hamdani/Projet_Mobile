@@ -1,39 +1,45 @@
 # Guide de l’entrevue
 
-## Démonstration en 15 minutes
+Préparer `JournalDeChantier.xcodeproj`, le schéma **JournalDeChantier** et un simulateur iPhone. Le code de référence testé est `a5df45b`. La CI utilise Xcode 16.4 et iOS 18.5. Refaire au moins le lancement sur le poste prévu pour l’entrevue, dont la version de Xcode reste inconnue.
 
-1. **2 min — ouvrir le projet.** Montrer le schéma Xcode et le simulateur. Ouvrir le répertoire des entreprises. Créer un chantier et expliquer son UUID, son numéro métier et son fuseau.
-2. **4 min — journal et persistance.** Ajouter une entreprise à l’effectif, écrire les travaux et sauvegarder. Rouvrir le même jour et vérifier qu’il s’agit du même journal. Signer un brouillon et observer le verrouillage. Expliquer où la commande d’écriture vérifie la signature.
-3. **4 min — déficience.** Consigner un défaut avec photo, échéance, responsable et position. Passer de l’état ouvert à corrigé, puis vérifié. Montrer la mise à jour des indicateurs et préparer un rapport PDF.
-4. **3 min — architecture.** Suivre un flux jusqu’aux fichiers et montrer le test qui protège une règle.
-5. **2 min — modification en direct.** Choisir l’un des exercices ci-dessous et réexécuter son test.
+## Déroulé de 15 minutes
 
-## Tracer la sauvegarde d’un journal
+| Durée | Démonstration |
+| --- | --- |
+| 2 min | Ouvrir un projet et présenter les onglets **Aperçu**, **Journal** et **Déficiences**. Distinguer son UUID, son numéro visible et son fuseau. |
+| 4 min | Choisir un jour, présenter la météo et sa correction manuelle, ajouter un effectif, écrire les travaux et sauvegarder. Signer un journal de démonstration et constater le verrouillage. |
+| 3 min | Ouvrir une déficience avec photo et position, passer de **Ouverte** à **Corrigée**, puis **Vérifiée**. Revoir les indicateurs dans **Aperçu**. |
+| 3 min | Dans **Aperçu → Rapports**, préparer le PDF du journal signé et l’afficher. Suivre une opération jusqu’au dépôt, à la base et au répertoire des pièces. |
+| 3 min | Expliquer une décision de conception et faire une petite modification dans Xcode avec une vérification ciblée. |
 
-Dans `JournalProjetView.swift`, le bouton **Enregistrer le brouillon** appelle `JournalViewModel.enregistrer()`. Le modèle de présentation transforme les champs météo et les effectifs en `JournalBrouillon`. Le dépôt valide l’entreprise et l’effectif, retrouve le journal par UUID du chantier et jour civil, puis contrôle le verrouillage.
+## Quatre chemins à savoir suivre
 
-`SwiftDataChantierRepository.enregistrerJournal` enregistre le journal et ses présences ensemble avec `ModelContext.save()`. Une erreur de sauvegarde annule l’opération et remonte au ViewModel, qui conserve la saisie à l’écran. Le bouton désactivé du journal signé sert à l’ergonomie. Le contrôle du dépôt protège aussi les autres chemins d’écriture.
+### Enregistrer ou quitter un brouillon
 
-## Tracer une réponse météo
+`JournalProjetView` appelle `JournalViewModel.enregistrer()`, qui construit un `JournalBrouillon`. Le contrat `JournalRepository.enregistrerJournal(id:projetID:jour:brouillon:)` est implémenté dans `SwiftDataChantierRepository`. Le dépôt valide le projet, le jour, les présences et le journal existant, puis remplace les présences et sauvegarde une seule fois. La clé `cleProjetJour` combine l’UUID du chantier et le jour civil, et porte un attribut d’unicité SwiftData. En cas d’échec, le dépôt appelle `rollback()` et le brouillon reste à l’écran.
 
-Le ViewModel charge d’abord le journal local. Pour une nouvelle date avec une position de chantier, il appelle `MeteoService.obtenir(position:jour:fuseau:)`. `OpenMeteoService` demande à l’API une journée dans le fuseau choisi, puis décode la température moyenne, les précipitations et le code météo. Le ViewModel compare la date et la saisie à leur état au départ de la requête. La réponse peut préremplir les champs si ces valeurs sont restées stables. La sauvegarde du journal est possible hors connexion.
+Dans `ProjetSectionsView`, la liaison du `TabView` passe par `demander(_:) ` avant le changement d’onglet. Le ViewModel compare le brouillon à sa référence. **Enregistrer et continuer** déclenche la navigation uniquement si la sauvegarde réussit. Montrer `testEchecEnregistrementRefuseSortieEtConserveBrouillon` et `testJournalModifieDemandeConfirmationSectionEtRetour`.
 
-## Tracer une transition de déficience
+### Charger une météo et signer
 
-Le détail demande à `SwiftDataChantierRepository.transitionDeficience(id:vers:)` de retrouver la fiche. Le dépôt lit le statut actuel et n’accepte que les deux transitions consécutives. `estEnRetard(a:fuseau:)` compare les jours civils et exclut les statuts corrigés et vérifiés. Le tableau de bord et le filtre utilisent la même règle.
+`JournalViewModel.charger()` lit le stockage puis demande, si nécessaire, une proposition à `MeteoService`. `OpenMeteoService` utilise `URLSession` pour demander la température moyenne, le cumul des précipitations et les conditions. Le ViewModel n’applique la réponse que si la demande correspond encore au jour, au projet et à la saisie. Expliquer le rôle de la confirmation avant de remplacer une valeur manuelle.
 
-## Exercices réalisables dans Xcode
+`SignatureJournalView` reçoit un tracé de la toile PencilKit. `JournalViewModel.signer(_:) ` enregistre le brouillon, dépose le fichier de tracé dans `Pieces` et appelle `signerJournal(id:reference:)`. Le dépôt contrôle l’existence du fichier et rend l’enregistrement immuable en inscrivant référence et horodatage. Une erreur après création de la pièce entraîne sa suppression par le ViewModel. Montrer `testJournalSigneRefuseTouteNouvelleEcriture` et `testSignerAvecUnTraceTactileEtVerrouillerLeJournal`.
 
-| Exercice | Où intervenir | Vérification |
+### Faire évoluer une déficience
+
+`DetailDeficience` envoie l’UUID et le prochain statut à `transitionDeficience(id:vers:)`. Le dépôt recharge l’état courant, appelle `Deficience.avancer(vers:autorisation:)` et sauvegarde. La transition directe **Ouverte → Vérifiée** échoue. `estEnRetard(a:fuseau:)` est utilisé également par le filtre et le tableau de bord. Le numéro visible provient du compteur du projet, qui avance lors de la création et ne recule pas lors d’une suppression.
+
+### Générer et partager un PDF
+
+`RapportsProjetView` affiche la progression et déclenche `TableauProjetViewModel.preparerRapport`. Le ViewModel compose les blocs depuis les enregistrements et pièces locales. `RapportPDFService.produire` utilise le moteur PDF de UIKit pour mesurer le texte et paginer. Le chemin temporaire permet à Quick Look d’afficher le fichier et à `ShareLink` de le transmettre. La signature stockée reste intacte. Le PDF redessine ses traits en noir pour le papier. Montrer `testRapportsPDFAvecSignaturePhotoEtPagination` et `testPreparationDesDeuxRapportsDonneUnResultatVisible`.
+
+## Exercices de modification en direct
+
+| Exercice | Où intervenir | Résultat à expliquer |
 | --- | --- | --- |
-| Abaisser le seuil de pluie par défaut | `ProjetBrouillon.seuilPluieMM` dans `ChantierModels.swift` | Créer un projet et constater le seuil dans son formulaire. Passer un jour à ce seuil, puis au-dessus. |
-| Modifier l’affichage des numéros de déficience | `Deficience.numeroAffiche` dans `ChantierModels.swift` | Comparer la nouvelle présentation en liste. Le compteur et les UUID ne changent pas. |
-| Changer la précision des coordonnées affichées | `PositionPicker.swift` | Ouvrir la carte et placer un repère. Vérifier les décimales dans l’interface. |
+| Changer le format du numéro affiché | `Deficience.numeroAffiche`, `ChantierModels.swift` | Numéro différent dans la liste et le PDF, compteur et UUID inchangés. |
+| Modifier le seuil de pluie par défaut | `ProjetBrouillon.seuilPluieMM`, `ChantierModels.swift` | Valeur initiale différente pour un nouveau projet. Comparer une journée à la limite et au-dessus. |
+| Ajuster le libellé quand une adresse ne peut être résolue | `LibellePositionChantier`, `PositionPicker.swift` | Le message change et le repère reste visible. Les coordonnées restent la valeur enregistrée. |
 
-Le rapport CI sert à retrouver les écrans, résultats XCTest et données synthétiques d’une révision précise. L’entrevue reste une démonstration sur le projet ouvert dans Xcode.
-
-## Exercices de robustesse
-
-- Modifier le journal, puis choisir un autre jour ou revenir aux projets. Expliquer comment `ProjetSectionsView` attend l’issue de `JournalViewModel.enregistrer()` avant de naviguer.
-- Entrer une température manuelle et actualiser la météo. Expliquer le rôle de la confirmation, puis les conditions qui rendent une réponse réseau obsolète.
-- Suivre la préparation du PDF depuis le tableau de bord. `RapportPDFService` pagine le texte et dessine les pièces récupérées localement. Les pièces indisponibles peuvent être signalées dans le rapport.
+**Décisions à défendre.** Les formulaires courts utilisent leur état local, tandis que les flux asynchrones et les rapports utilisent des ViewModels. Les UUID stables permettent de recharger des objets à partir d’un identifiant. La vraie cascade SwiftData est réservée à la relation déficience–photos dans le schéma actuel. Toronto par défaut est réglable par chantier, et une date de journal demeure un jour civil enregistré. [Architecture](ARCHITECTURE.md) · [Preuves CI](https://github.com/Youssef-Hamdani/Projet_Mobile/actions/runs/47769607760)

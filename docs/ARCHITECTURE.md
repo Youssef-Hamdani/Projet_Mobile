@@ -73,4 +73,12 @@ Les attributs persistants touchant les invariants ont un setter restreint. Les m
 
 La propriété inverse `PhotoDeficience.deficience` reste assignable pour le modèle SwiftData. Le code de l’interface utilise les opérations du dépôt, et les fichiers internes à SwiftData peuvent toujours procéder à leurs propres écritures.
 
-Le tableau de bord récupère les journaux et déficiences à l’ouverture et au retour au premier plan. Un `TimelineView` recalcule chaque minute les indicateurs à partir des enregistrements chargés et des seuils du projet. Le franchissement du jour civil met à jour l’état du journal et les retards sans relire le magasin chaque minute.
+Le tableau de bord récupère les journaux et déficiences à l’ouverture, à la sélection de l’onglet Aperçu et au retour au premier plan. Un `TimelineView` recalcule chaque minute les indicateurs à partir des enregistrements chargés et des seuils du projet. Le franchissement du jour civil met à jour l’état du journal et les retards sans relire le magasin chaque minute.
+
+## Navigation, localisation et export
+
+`ProjetSectionsView` relie le `TabView` natif au contrôle des sorties du journal. Aperçu, Journal et Déficiences restent accessibles depuis la même destination de la `NavigationStack`. Les UUID identifient les objets durables. Le géocodage inverse dans `ServiceLocalisation` fournit un libellé d’affichage. Les coordonnées sauvegardées continuent d’alimenter la carte et la météo.
+
+`RapportsProjetView` déclenche `TableauProjetViewModel.preparerRapport` et expose l’état de préparation. Le ViewModel charge les présences et les entreprises, lit les photos locales et reconstruit le tracé PencilKit en noir pour le PDF. `RapportPDFService` compose le document avec `UIGraphicsPDFRenderer` et TextKit, avec pagination. Quick Look et `ShareLink` reçoivent l’URL temporaire du résultat.
+
+Le magasin ordinaire est `Application Support/JournalDeChantier/chantier.store`. Les photos et signatures sont sous `Pieces`. La séparation des fichiers et du magasin impose de nettoyer une pièce après un échec de création et de retirer les fichiers sans référence après la sauvegarde d’une suppression.
