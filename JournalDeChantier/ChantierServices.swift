@@ -114,63 +114,114 @@ struct OpenMeteoService: MeteoService {
 @MainActor
 struct RapportPDFService {
     enum Bloc {
+        case rubrique(String)
         case texte(String)
-        case image(UIImage, legende: String)
+        case image(UIImage, legende: String, hauteurMaximale: CGFloat = 230)
     }
 
     func produire(titre: String, sousTitre: String, blocs: [Bloc]) throws -> URL {
         let page = CGRect(x: 0, y: 0, width: 612, height: 792)
-        let marge: CGFloat = 44
+        let marge: CGFloat = 42
         let largeur = page.width - 2 * marge
+        let bas = page.height - 60
+        let encre = UIColor(red: 0.12, green: 0.17, blue: 0.22, alpha: 1)
+        let secondaire = UIColor(red: 0.27, green: 0.33, blue: 0.39, alpha: 1)
+        let panneau = UIColor(red: 0.94, green: 0.96, blue: 0.97, alpha: 1)
+        let accent = UIColor(red: 0.90, green: 0.50, blue: 0.19, alpha: 1)
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("Journal-de-chantier-\(UUID()).pdf")
-        let texte: [NSAttributedString.Key: Any] = [
-            .font: UIFont.systemFont(ofSize: 12), .foregroundColor: UIColor.black
-        ]
-        let titres: [NSAttributedString.Key: Any] = [
-            .font: UIFont.boldSystemFont(ofSize: 21), .foregroundColor: UIColor.black
-        ]
-        try UIGraphicsPDFRenderer(bounds: page).writePDF(to: url) { contexte in
-            var y = marge
-            func nouvellePage() {
-                contexte.beginPage()
-                let entete = NSAttributedString(string: titre, attributes: titres)
-                let hauteur = ceil(entete.boundingRect(
-                    with: CGSize(width: largeur, height: .greatestFiniteMagnitude),
-                    options: .usesLineFragmentOrigin, context: nil
-                ).height)
-                entete.draw(in: CGRect(x: marge, y: marge, width: largeur, height: hauteur))
-                y = marge + hauteur + 20
+
+        func style(_ taille: CGFloat, _ graisse: UIFont.Weight, _ couleur: UIColor) -> [NSAttributedString.Key: Any] {
+            [.font: UIFont.systemFont(ofSize: taille, weight: graisse), .foregroundColor: couleur]
+        }
+
+        let corps = style(11, .regular, encre)
+        let rubrique = style(12, .semibold, encre)
+        let legendeImage = style(10, .medium, secondaire)
+        let folio = style(9, .regular, secondaire)
+        let format = UIGraphicsPDFRendererFormat()
+        format.documentInfo = [kCGPDFContextTitle as String: titre, kCGPDFContextCreator as String: "Journal de chantier"]
+        try UIGraphicsPDFRenderer(bounds: page, format: format).writePDF(to: url) { contexte in
+            var y: CGFloat = 0
+            var numeroPage = 0
+
+            func remplir(_ rect: CGRect, _ couleur: UIColor) {
+                contexte.cgContext.setFillColor(couleur.cgColor)
+                contexte.cgContext.fill(rect)
             }
 
-            nouvellePage()
-            for bloc in [.texte(sousTitre), .texte("")] + blocs {
-                let ligne: String
-                switch bloc {
-                case .texte(let contenu): ligne = contenu
-                case .image(let image, let legende):
-                    guard image.size.width > 0, image.size.height > 0 else { continue }
-                    let echelle = min(largeur / image.size.width, 230 / image.size.height)
-                    let taille = CGSize(width: image.size.width * echelle, height: image.size.height * echelle)
-                    if y + taille.height + 34 > page.height - marge { nouvellePage() }
-                    image.draw(in: CGRect(origin: CGPoint(x: marge, y: y), size: taille))
-                    y += taille.height + 6
-                    ligne = legende
-                }
-                let contenu = ligne.isEmpty ? " " : ligne
-                let chaine = NSAttributedString(string: contenu, attributes: texte)
+            func nouvellePage() {
+                contexte.beginPage()
+                numeroPage += 1
+                let premiere = numeroPage == 1
+                let hauteur: CGFloat = premiere ? 114 : 72
+                remplir(CGRect(x: 0, y: 0, width: page.width, height: hauteur), encre)
+                remplir(CGRect(x: marge, y: hauteur - 3, width: 36, height: 3), accent)
+                ("JOURNAL DE CHANTIER" as NSString).draw(
+                    at: CGPoint(x: marge, y: premiere ? 27 : 13),
+                    withAttributes: style(9, .semibold, UIColor(white: 0.89, alpha: 1))
+                )
+                (titre as NSString).draw(
+                    at: CGPoint(x: marge, y: premiere ? 49 : 29),
+                    withAttributes: style(premiere ? 31 : 19, .bold, .white)
+                )
+                remplir(CGRect(x: marge, y: bas + 15, width: largeur, height: 1), panneau)
+                let pagination = "Page \(numeroPage)" as NSString
+                pagination.draw(at: CGPoint(x: page.width - marge - pagination.size(withAttributes: folio).width, y: bas + 23),
+                                withAttributes: folio)
+                y = hauteur + (premiere ? 22 : 18)
+            }
+
+            func tracerTexte(_ contenu: String, attributs: [NSAttributedString.Key: Any],
+                             retrait: CGFloat = 0, distanceApres: CGFloat = 6, fond: UIColor? = nil) {
+                guard !contenu.isEmpty else { return }
+                let chaine = NSAttributedString(string: contenu, attributes: attributs)
                 let stock = NSTextStorage(attributedString: chaine)
                 let plan = NSLayoutManager()
-                let conteneur = NSTextContainer(size: CGSize(width: largeur, height: .greatestFiniteMagnitude))
+                let conteneur = NSTextContainer(size: CGSize(width: largeur - 2 * retrait, height: .greatestFiniteMagnitude))
                 conteneur.lineFragmentPadding = 0
                 stock.addLayoutManager(plan)
                 plan.addTextContainer(conteneur)
                 let glyphes = plan.glyphRange(for: conteneur)
-                plan.enumerateLineFragments(forGlyphRange: glyphes) { fragment, _, _, plage, _ in
-                    if y + fragment.height > page.height - marge { nouvellePage() }
-                    plan.drawGlyphs(forGlyphRange: plage, at: CGPoint(x: marge, y: y - fragment.minY))
-                    y += fragment.height
+                let hauteur = ceil(plan.usedRect(for: conteneur).height)
+                if let fond {
+                    if y + hauteur + 36 > bas && hauteur + 36 <= bas - 90 { nouvellePage() }
+                    remplir(CGRect(x: marge, y: y, width: largeur, height: min(hauteur + 12, bas - y)), fond)
+                    y += 6
                 }
-                y += 5
+                plan.enumerateLineFragments(forGlyphRange: glyphes) { fragment, _, _, plage, _ in
+                    if y + ceil(fragment.height) > bas { nouvellePage() }
+                    plan.drawGlyphs(forGlyphRange: plage, at: CGPoint(x: marge + retrait, y: y - fragment.minY))
+                    y += ceil(fragment.height)
+                }
+                y += distanceApres
+            }
+
+            nouvellePage()
+            tracerTexte(sousTitre, attributs: style(11, .medium, secondaire), distanceApres: 14)
+            for bloc in blocs {
+                switch bloc {
+                case .rubrique(let titre):
+                    if y + 42 > bas { nouvellePage() }
+                    y += 4
+                    tracerTexte(titre, attributs: rubrique, retrait: 10, distanceApres: 12, fond: panneau)
+                case .texte(let contenu):
+                    tracerTexte(contenu, attributs: corps)
+                case .image(let image, let legende, let hauteurMaximale):
+                    guard image.size.width > 0, image.size.height > 0 else { continue }
+                    let echelle = min(1, (largeur - 20) / image.size.width, hauteurMaximale / image.size.height)
+                    let taille = CGSize(width: image.size.width * echelle, height: image.size.height * echelle)
+                    let hauteurLegende = ceil(NSAttributedString(string: legende, attributes: legendeImage).boundingRect(
+                        with: CGSize(width: largeur - 20, height: .greatestFiniteMagnitude),
+                        options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil
+                    ).height)
+                    let hauteur = taille.height + hauteurLegende + 32
+                    if y + hauteur > bas { nouvellePage() }
+                    remplir(CGRect(x: marge, y: y, width: largeur, height: hauteur), panneau)
+                    y += 8
+                    tracerTexte(legende, attributs: legendeImage, retrait: 10, distanceApres: 8)
+                    image.draw(in: CGRect(x: marge + 10, y: y, width: taille.width, height: taille.height))
+                    y += taille.height + 24
+                }
             }
         }
         return url

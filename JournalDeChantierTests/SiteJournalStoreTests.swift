@@ -205,8 +205,24 @@ final class SiteJournalStoreTests: XCTestCase {
         }
         let photo = try fichiers.conserver(try XCTUnwrap(rendu.jpegData(compressionQuality: 0.8)), extensionFichier: "jpg")
         try repository.creerDeficience(projetID: chantier.id, brouillon: brouillonDeficience(entreprise: societe, photos: [photo]))
+        let observations = [
+            "Le dégagement du corridor est terminé. Les matériaux réutilisables sont déposés dans la zone de stockage.",
+            "Les boîtes électriques ont été vérifiées avant la fermeture des murs. Une prise reste à déplacer.",
+            "L’équipe a contrôlé l’aplomb des cloisons. Les écarts relevés seront repris à la prochaine intervention.",
+            "La livraison a été réceptionnée et le bon a été vérifié. Le matériel est protégé pour la nuit.",
+            "Le passage près de l’escalier a été sécurisé. L’accès au chantier reste libre pour les autres équipes.",
+            "La percée prévue a été repérée sur le mur. Le contremaître attend la confirmation avant de poursuivre.",
+        ]
+        let reperes = (0..<24).map { index in
+            "Secteur \(index / 6 + 1), contrôle \(index % 6 + 1)"
+        }
+        let consigne = "Accès maintenu pour les équipes."
+        let notes = reperes.enumerated().map { index, repere in
+            "\(repere). \(observations[index % observations.count])"
+        }
+        let travaux = ([consigne] + notes + [consigne, "Fin de la tournée de chantier."]).joined(separator: "\n\n")
         let journal = try repository.enregistrerJournal(id: nil, projetID: chantier.id, jour: "2026-12-06", brouillon: .init(
-            travaux: String(repeating: "Inspection et travaux dans la zone A. ", count: 150) + "Derniere ligne du chantier.",
+            travaux: travaux,
             presences: [PresenceBrouillon(entrepriseID: societe.id, effectif: 4)]
         ))
         let signature = try fichiers.conserver(dessinSignature().dataRepresentation(), extensionFichier: "signature")
@@ -224,8 +240,15 @@ final class SiteJournalStoreTests: XCTestCase {
             XCTAssertTrue(contenu.contains("Chantier"))
             if quotidien {
                 XCTAssertGreaterThan(pdf.pageCount, 1)
-                XCTAssertTrue(contenu.contains("Derniere ligne du chantier."))
-                XCTAssertTrue(contenu.contains("Signature du journal"))
+                var prochainePosition = contenu.startIndex
+                for repere in reperes + ["Fin de la tournée de chantier."] {
+                    XCTAssertEqual(contenu.components(separatedBy: repere).count - 1, 1, repere)
+                    let plage = try XCTUnwrap(contenu.range(of: repere, range: prochainePosition..<contenu.endIndex), repere)
+                    prochainePosition = plage.upperBound
+                }
+                XCTAssertEqual(contenu.components(separatedBy: consigne).count - 1, 2)
+                XCTAssertTrue(contenu.contains("Électricité"))
+                XCTAssertEqual(contenu.components(separatedBy: "Signature du journal").count - 1, 1)
             } else {
                 XCTAssertTrue(contenu.contains("D-001"))
                 XCTAssertTrue(contenu.contains("Photo 1"))
