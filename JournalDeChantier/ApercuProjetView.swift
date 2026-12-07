@@ -9,45 +9,61 @@ struct ApercuProjetView: View {
     let ouvrirJournal: () -> Void
     let ouvrirDeficiences: () -> Void
     let ouvrirRapport: () -> Void
-    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dynamicTypeSize) private var tailleTexte
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 VStack(alignment: .leading, spacing: 5) {
-                    Text(projet.nom).font(.title2.bold())
-                    Text("Projet \(projet.numero) · \(projet.client)").foregroundStyle(.secondary)
+                    Text(projet.nom).font(.largeTitle.bold())
+                    Text("\(projet.numero) · \(projet.client)").font(.subheadline).foregroundStyle(.secondary)
                     if !projet.adresse.isEmpty {
                         Label(projet.adresse, systemImage: "mappin.and.ellipse").font(.subheadline).foregroundStyle(.secondary)
                     }
                 }
-                Text("Vue d’ensemble").font(.headline)
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 145), spacing: 12)], spacing: 12) {
-                    indicateur("Déficiences ouvertes", valeur: "\(ouvertes)", symbole: "exclamationmark.circle", couleur: .orange)
-                    indicateur("En retard", valeur: "\(enRetard)", symbole: "clock.badge.exclamationmark", couleur: .red)
-                    indicateur("Jours d’intempéries", valeur: "\(intemperies)", symbole: "cloud.rain", couleur: .blue)
-                    indicateur("Journal du jour", valeur: etatJournal, symbole: "book.closed", couleur: .green)
+                Button(action: ouvrirJournal) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Journal du jour").font(.title3.bold()).foregroundStyle(.primary)
+                        Text(etatJournal).font(.subheadline).foregroundStyle(.secondary)
+                        Label("Ouvrir le journal", systemImage: "arrow.right")
+                            .font(.subheadline.weight(.semibold)).foregroundStyle(.tint)
+                            .padding(.top, 4)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(18)
+                    .contentShape(Rectangle())
                 }
-                Text("Accès rapide").font(.headline)
+                .buttonStyle(RaccourciChantierStyle())
+                .background(.background, in: RoundedRectangle(cornerRadius: 18))
+                .clipShape(RoundedRectangle(cornerRadius: 18))
+                .accessibilityIdentifier("quickJournalButton")
+
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("Suivi du chantier").font(.title3.bold()).accessibilityAddTraits(.isHeader)
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: tailleTexte.isAccessibilitySize ? 1 : 2), spacing: 12) {
+                        indicateur("Déficiences ouvertes", valeur: ouvertes, couleur: .primary)
+                        indicateur("En retard", valeur: enRetard, couleur: enRetard > 0 ? .red : .primary)
+                    }
+                    Label("\(intemperies) jour(s) d’intempéries", systemImage: "cloud.rain")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                }
+                Text("Accès rapide").font(.title3.bold()).accessibilityAddTraits(.isHeader)
                 VStack(spacing: 0) {
-                    action("Journal de chantier", symbole: "book.closed", identifiant: "quickJournalButton", action: ouvrirJournal)
-                    Divider().padding(.leading, 52)
                     action("Déficiences", symbole: "checklist", identifiant: "quickDeficienciesButton", action: ouvrirDeficiences)
                     Divider().padding(.leading, 52)
                     action("Rapports", symbole: "doc.text", identifiant: "quickReportsButton", action: ouvrirRapport)
                 }.background(.background, in: RoundedRectangle(cornerRadius: 16))
-            }.padding()
+            }.padding(.horizontal, 20).padding(.vertical, 16)
         }
-        .background(colorScheme == .dark ? Color(uiColor: .systemGroupedBackground) : Color(red: 247 / 255, green: 248 / 255, blue: 250 / 255))
+        .background(Color(uiColor: .systemGroupedBackground))
     }
 
-    private func indicateur(_ titre: String, valeur: String, symbole: String, couleur: Color) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Image(systemName: symbole).foregroundStyle(couleur).font(.title3)
-            Text(valeur).font(.title2.bold())
+    private func indicateur(_ titre: String, valeur: Int, couleur: Color) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(valeur, format: .number).font(.title.bold()).monospacedDigit().foregroundStyle(couleur)
             Text(titre).font(.subheadline).foregroundStyle(.secondary)
         }
-        .frame(maxWidth: .infinity, minHeight: 112, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding()
         .background(.background, in: RoundedRectangle(cornerRadius: 16))
         .accessibilityElement(children: .combine)

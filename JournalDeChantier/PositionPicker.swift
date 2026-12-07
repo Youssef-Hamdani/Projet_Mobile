@@ -76,8 +76,9 @@ struct PositionPicker: View {
             .safeAreaInset(edge: .bottom) {
                 VStack(spacing: 8) {
                     if let selection {
-                        Text("\(selection.latitude, format: .number.precision(.fractionLength(5))), \(selection.longitude, format: .number.precision(.fractionLength(5)))")
-                            .font(.footnote.monospacedDigit())
+                        LibellePositionChantier(position: selection)
+                            .font(.subheadline)
+                            .multilineTextAlignment(.center)
                     } else {
                         Text("Touchez la carte pour choisir un emplacement.")
                             .font(.footnote)
@@ -130,5 +131,37 @@ struct PositionPicker: View {
             center: coordonnees(position),
             span: MKCoordinateSpan(latitudeDelta: 0.025, longitudeDelta: 0.025)
         ))
+    }
+}
+
+struct LibellePositionChantier: View {
+    let position: PositionChantier
+    @State private var adresse: String?
+
+    var body: some View {
+        Label(adresse ?? "Emplacement repéré sur la carte", systemImage: "mappin.and.ellipse")
+            .foregroundStyle(.secondary)
+            .accessibilityIdentifier("selectedLocationLabel")
+            .task(id: position) {
+                adresse = nil
+                do {
+                    try await Task.sleep(for: .milliseconds(250))
+                    let resultat = try await ServiceLocalisation.adresse(pour: position)
+                    if !Task.isCancelled { adresse = resultat }
+                } catch {
+                    // Le repère et les coordonnées restent utilisables hors ligne.
+                }
+            }
+    }
+}
+
+extension ServiceLocalisation {
+    static func adresse(pour position: PositionChantier) async throws -> String? {
+        let point = CLLocation(latitude: position.latitude, longitude: position.longitude)
+        guard let repere = try await CLGeocoder().reverseGeocodeLocation(point).first else { return nil }
+        let rue = [repere.subThoroughfare, repere.thoroughfare].compactMap { $0 }.joined(separator: " ")
+        let lieu = rue.isEmpty ? (repere.areasOfInterest?.first ?? repere.subLocality) : rue
+        let parties = [lieu, repere.locality, repere.administrativeArea].compactMap { $0 }.filter { !$0.isEmpty }
+        return parties.isEmpty ? nil : parties.joined(separator: ", ")
     }
 }

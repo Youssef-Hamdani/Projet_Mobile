@@ -1,6 +1,7 @@
 import Observation
 import ImageIO
 import PencilKit
+import QuickLook
 import SwiftUI
 import UIKit
 
@@ -29,23 +30,17 @@ struct ProjetSectionsView: View {
     }
 
     var body: some View {
-        ZStack {
-            contenu
-                .id(section)
-                .transition(.opacity)
+        TabView(selection: Binding(get: { section }, set: { demander(.section($0)) })) {
+            contenu(.apercu)
+                .tabItem { Label("Aperçu", systemImage: "rectangle.grid.2x2") }
+                .tag(SectionProjet.apercu)
+            contenu(.journal)
+                .tabItem { Label("Journal", systemImage: "book.closed") }
+                .tag(SectionProjet.journal)
+            contenu(.deficiences)
+                .tabItem { Label("Déficiences", systemImage: "checklist") }
+                .tag(SectionProjet.deficiences)
         }
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                Picker("Section", selection: Binding(get: { section }, set: { demander(.section($0)) })) {
-                    Text("Aperçu").tag(SectionProjet.apercu)
-                    Text("Journal").tag(SectionProjet.journal)
-                    Text("Déficiences").tag(SectionProjet.deficiences)
-                }
-                .pickerStyle(.segmented)
-                .accessibilityIdentifier("projectSectionPicker")
-                .padding(.horizontal)
-                .padding(.vertical, 8)
-                .background(.bar)
-            }
             .navigationBarBackButtonHidden(section == .journal && journal.aDesModifications)
             .toolbar {
                 if section == .journal && journal.aDesModifications {
@@ -71,16 +66,17 @@ struct ProjetSectionsView: View {
             }
     }
 
-    @ViewBuilder private var contenu: some View {
-        switch section {
+    @ViewBuilder private func contenu(_ destination: SectionProjet) -> some View {
+        switch destination {
         case .apercu:
             TableauProjetView(
                 projet: projet, journaux: dependances.repository, deficiences: dependances.repository,
                 entreprises: dependances.repository, fichiers: dependances.fichiers, dateFixe: dependances.jourFixe,
+                visible: section == .apercu,
                 ouvrirJournal: { demander(.section(.journal)) }, ouvrirDeficiences: { demander(.section(.deficiences)) }
             )
         case .journal:
-            JournalProjetView(modele: journal, demanderDate: { demander(.jour($0)) })
+            JournalProjetView(modele: journal, actif: section == .journal, demanderDate: { demander(.jour($0)) })
         case .deficiences:
             DeficiencesProjetView(projet: projet, deficiences: dependances.repository,
                                   entreprises: dependances.repository, fichiers: dependances.fichiers,
@@ -205,8 +201,11 @@ final class TableauProjetViewModel {
                        let donnees = try? Data(contentsOf: fichiers.url(reference)),
                        let dessin = try? PKDrawing(data: donnees), !dessin.bounds.isEmpty {
                         let echelle = min(2, 950 / max(dessin.bounds.width, dessin.bounds.height))
-                        blocs.append(.image(dessin.image(from: dessin.bounds.insetBy(dx: -3, dy: -3), scale: echelle),
-                                           legende: legende, hauteurMaximale: 90))
+                        UITraitCollection(userInterfaceStyle: .light).performAsCurrent {
+                            let image = dessin.image(from: dessin.bounds.insetBy(dx: -3, dy: -3), scale: echelle)
+                                .withTintColor(.black, renderingMode: .alwaysOriginal)
+                            blocs.append(.image(image, legende: legende, hauteurMaximale: 90))
+                        }
                     } else {
                         blocs.append(.rubrique(legende))
                         blocs.append(.texte("Le fichier de signature est indisponible."))
@@ -260,10 +259,12 @@ private struct TableauProjetView: View {
     let entreprises: any EntrepriseRepository
     let fichiers: FichiersChantier
     let dateFixe: Date?
+    let visible: Bool
     let ouvrirJournal: () -> Void
     let ouvrirDeficiences: () -> Void
     @State private var modele = TableauProjetViewModel()
     @State private var rapportOuvert = false
+    @State private var apercuPDF: URL?
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -281,6 +282,7 @@ private struct TableauProjetView: View {
                             })
         }
         .onAppear(perform: actualiser)
+        .onChange(of: visible) { _, active in if active { actualiser() } }
         .onChange(of: scenePhase) { _, phase in if phase == .active { actualiser() } }
         .sheet(isPresented: $rapportOuvert) {
             NavigationStack {
@@ -301,11 +303,13 @@ private struct TableauProjetView: View {
                                                fichiers: fichiers, quotidien: false)
                     }
                     if let url = modele.urlRapport {
+                        Button("Afficher le PDF", systemImage: "doc.text.magnifyingglass") { apercuPDF = url }
                         ShareLink(item: url) { Label("Partager le PDF", systemImage: "square.and.arrow.up") }
                     }
                     if let erreur = modele.erreur { Text(erreur).foregroundStyle(.red) }
                 }
                 .navigationTitle("Rapports PDF")
+                .quickLookPreview($apercuPDF)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) { Button("Fermer") { rapportOuvert = false } }
                 }

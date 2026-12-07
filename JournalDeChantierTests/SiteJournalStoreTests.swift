@@ -157,13 +157,13 @@ final class SiteJournalStoreTests: XCTestCase {
         XCTAssertTrue(modele.temperature.isEmpty)
     }
 
-    private func dessinSignature() -> PKDrawing {
+    private func dessinSignature(couleur: UIColor = .black) -> PKDrawing {
         let points = [CGPoint(x: 10, y: 12), CGPoint(x: 24, y: 30), CGPoint(x: 45, y: 9)].enumerated().map { index, point in
             PKStrokePoint(location: point, timeOffset: Double(index) * 0.1, size: CGSize(width: 5, height: 5),
                           opacity: 1, force: 1, azimuth: 0, altitude: .pi / 2)
         }
         let trace = PKStrokePath(controlPoints: points, creationDate: .now)
-        return PKDrawing(strokes: [PKStroke(ink: PKInk(.pen, color: .black), path: trace, transform: .identity, mask: nil)])
+        return PKDrawing(strokes: [PKStroke(ink: PKInk(.pen, color: couleur), path: trace, transform: .identity, mask: nil)])
     }
 
     func testIndicateursAuChangementDeJourEtApresCorrection() throws {
@@ -225,7 +225,7 @@ final class SiteJournalStoreTests: XCTestCase {
             travaux: travaux,
             presences: [PresenceBrouillon(entrepriseID: societe.id, effectif: 4)]
         ))
-        let signature = try fichiers.conserver(dessinSignature().dataRepresentation(), extensionFichier: "signature")
+        let signature = try fichiers.conserver(dessinSignature(couleur: .white).dataRepresentation(), extensionFichier: "signature")
         try repository.signerJournal(id: journal.id, reference: signature)
         let modele = TableauProjetViewModel()
         modele.actualiser(projet: chantier, journaux: repository, deficiences: repository)
@@ -249,6 +249,18 @@ final class SiteJournalStoreTests: XCTestCase {
                 XCTAssertEqual(contenu.components(separatedBy: consigne).count - 1, 2)
                 XCTAssertTrue(contenu.contains("Électricité"))
                 XCTAssertEqual(contenu.components(separatedBy: "Signature du journal").count - 1, 1)
+                let page = try XCTUnwrap(pdf.page(at: pdf.pageCount - 1)?.pageRef)
+                let contexte = try XCTUnwrap(CGContext(data: nil, width: 612, height: 792,
+                    bitsPerComponent: 8, bytesPerRow: 612 * 4, space: CGColorSpaceCreateDeviceRGB(),
+                    bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+                contexte.setFillColor(UIColor.white.cgColor)
+                contexte.fill(CGRect(x: 0, y: 0, width: 612, height: 792))
+                contexte.drawPDFPage(page)
+                let pixels = try XCTUnwrap(contexte.data).assumingMemoryBound(to: UInt8.self)
+                let pixelsNoirs = stride(from: 0, to: 612 * 792 * 4, by: 4).filter { pixel in
+                    pixels[pixel] < 12 && pixels[pixel + 1] < 12 && pixels[pixel + 2] < 12
+                }.count
+                XCTAssertGreaterThan(pixelsNoirs, 15, "L’encre de la signature doit être visible sur la page.")
             } else {
                 XCTAssertTrue(contenu.contains("D-001"))
                 XCTAssertTrue(contenu.contains("Photo 1"))

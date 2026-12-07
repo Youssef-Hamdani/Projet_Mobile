@@ -221,12 +221,12 @@ final class JournalViewModel {
 }
 
 struct JournalProjetView: View {
-    private enum Champ: Hashable { case temperature, precipitations, conditions, travaux }
+    fileprivate enum Champ: Hashable { case temperature, precipitations, conditions, travaux }
 
     let modele: JournalViewModel
+    let actif: Bool
     let demanderDate: (Date) -> Void
     @State private var signatureOuverte = false
-    @State private var confirmerMeteo = false
     @FocusState private var champActif: Champ?
 
     var body: some View {
@@ -242,35 +242,8 @@ struct JournalProjetView: View {
                 }
             }
             Group {
-                Section("Météo") {
-                    LabeledContent("Température (°C)") {
-                        TextField("À renseigner", text: $modele.temperature)
-                            .keyboardType(.numbersAndPunctuation)
-                            .focused($champActif, equals: .temperature)
-                            .multilineTextAlignment(.trailing)
-                            .accessibilityIdentifier("journalTemperatureField")
-                    }
-                    LabeledContent("Précipitations (mm)") {
-                        TextField("À renseigner", text: $modele.precipitations)
-                            .keyboardType(.decimalPad)
-                            .focused($champActif, equals: .precipitations)
-                            .multilineTextAlignment(.trailing)
-                            .accessibilityIdentifier("journalPrecipitationField")
-                    }
-                    LabeledContent("Conditions") {
-                        TextField("À renseigner", text: $modele.conditions)
-                            .focused($champActif, equals: .conditions)
-                            .multilineTextAlignment(.trailing)
-                    }
-                    if modele.projet.position != nil && !modele.verrouille {
-                        ActualisationMeteoView(enCours: modele.rechercheMeteo, etat: modele.etatMeteo) {
-                            if modele.meteoManuelleProtegee {
-                                confirmerMeteo = true
-                            } else {
-                                Task { await modele.recupererMeteo() }
-                            }
-                        }
-                    }
+                Section("Météo du chantier") {
+                    MeteoJournalView(modele: modele, champActif: $champActif)
                 }
                 Section("Effectifs par entreprise") {
                     ForEach(modele.presences, id: \.entrepriseID) { presence in
@@ -317,7 +290,8 @@ struct JournalProjetView: View {
                         champActif = nil
                         modele.enregistrer()
                     }
-                        .accessibilityIdentifier("saveJournalButton")
+                    .fontWeight(.semibold)
+                    .accessibilityIdentifier("saveJournalButton")
                     if modele.journal != nil {
                         Button("Signer et verrouiller le journal", systemImage: "signature") {
                             champActif = nil
@@ -336,18 +310,89 @@ struct JournalProjetView: View {
             }
         }
         .environment(\.timeZone, TimeZone(identifier: modele.projet.timeZoneIdentifier) ?? .gmt)
-        .task(id: modele.jour) { await modele.charger() }
-        .confirmationDialog("Remplacer la météo saisie ?", isPresented: $confirmerMeteo, titleVisibility: .visible) {
-            Button("Remplacer par la météo automatique") {
-                Task { await modele.recupererMeteo(remplacerManuelle: true) }
-            }
-            Button("Annuler", role: .cancel) {}
-        } message: {
-            Text("Les valeurs actuelles seront remplacées si la recherche aboutit.")
+        .task(id: actif ? modele.jour : nil) {
+            if actif { await modele.charger() }
         }
         .sheet(isPresented: $signatureOuverte) {
             SignatureJournalView(modele: modele)
         }
+    }
+}
+
+private struct MeteoJournalView: View {
+    @Bindable var modele: JournalViewModel
+    let champActif: FocusState<JournalProjetView.Champ?>.Binding
+    @State private var modification = false
+    @State private var confirmerMeteo = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if !modele.conditions.isEmpty {
+                Text(modele.conditions).font(.subheadline).foregroundStyle(.secondary)
+            }
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: 18) { temperature; precipitations }
+                VStack(alignment: .leading, spacing: 4) { temperature; precipitations }
+            }
+            .accessibilityElement(children: .combine)
+        }
+        .padding(.vertical, 8)
+        .accessibilityIdentifier("journalWeatherSummary")
+
+        if !modele.verrouille {
+            DisclosureGroup("Modifier la météo", isExpanded: $modification) {
+                LabeledContent("Température (°C)") {
+                    TextField("—", text: $modele.temperature)
+                        .keyboardType(.numbersAndPunctuation)
+                        .focused(champActif, equals: .temperature)
+                        .multilineTextAlignment(.trailing)
+                        .accessibilityIdentifier("journalTemperatureField")
+                }
+                LabeledContent("Précipitations (mm)") {
+                    TextField("—", text: $modele.precipitations)
+                        .keyboardType(.decimalPad)
+                        .focused(champActif, equals: .precipitations)
+                        .multilineTextAlignment(.trailing)
+                        .accessibilityIdentifier("journalPrecipitationField")
+                }
+                LabeledContent("Conditions") {
+                    TextField("À renseigner", text: $modele.conditions)
+                        .focused(champActif, equals: .conditions)
+                        .multilineTextAlignment(.trailing)
+                }
+            }
+            if modele.projet.position != nil {
+                ActualisationMeteoView(enCours: modele.rechercheMeteo, etat: modele.etatMeteo) {
+                    if modele.meteoManuelleProtegee {
+                        confirmerMeteo = true
+                    } else {
+                        Task { await modele.recupererMeteo() }
+                    }
+                }
+                .confirmationDialog("Remplacer la météo saisie ?", isPresented: $confirmerMeteo, titleVisibility: .visible) {
+                    Button("Remplacer par la météo automatique") {
+                        Task { await modele.recupererMeteo(remplacerManuelle: true) }
+                    }
+                    Button("Annuler", role: .cancel) {}
+                } message: {
+                    Text("Les valeurs actuelles seront remplacées si la recherche aboutit.")
+                }
+            }
+        }
+    }
+
+    private var temperature: some View {
+        Text(modele.temperature.isEmpty ? "— °C" : "\(modele.temperature) °C")
+            .font(.largeTitle.weight(.semibold))
+            .monospacedDigit()
+            .accessibilityLabel(modele.temperature.isEmpty ? "Température non renseignée" : "Température : \(modele.temperature) degrés Celsius")
+    }
+
+    private var precipitations: some View {
+        Label(modele.precipitations.isEmpty ? "Pluie : —" : "\(modele.precipitations) mm", systemImage: "drop")
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+            .accessibilityLabel(modele.precipitations.isEmpty ? "Précipitations non renseignées" : "Précipitations : \(modele.precipitations) millimètres")
     }
 }
 

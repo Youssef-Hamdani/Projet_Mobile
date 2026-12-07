@@ -143,7 +143,7 @@ private struct FormulaireProjet: View {
                 Section("Position du chantier") {
                     Button(position == nil ? "Choisir sur la carte" : "Modifier la position") { carte = true }
                         .accessibilityIdentifier("chooseProjectLocationButton")
-                    if let position { Text("\(position.latitude), \(position.longitude)").font(.caption).foregroundStyle(.secondary) }
+                    if let position { LibellePositionChantier(position: position).font(.subheadline) }
                 }
                 Section {
                     Picker("Fuseau horaire", selection: $fuseau) {

@@ -13,6 +13,10 @@ on:
         required: false
         default: false
         type: boolean
+      package_ipa:
+        description: Package an unsigned iPhone IPA after a passing build or test.
+        default: false
+        type: boolean
   workflow_dispatch:
     inputs:
       mode:

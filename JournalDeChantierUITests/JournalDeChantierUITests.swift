@@ -75,7 +75,7 @@ final class JournalDeChantierUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Projet UI modifié"].waitForExistence(timeout: 10))
         capture("02-projet-modifie")
 
-        app.buttons["Journal"].tap()
+        app.tabBars.buttons["Journal"].tap()
         let picker = app.buttons["attendanceCompanyPicker"]
         rendreVisible(picker, dans: app)
         picker.tap()
@@ -90,7 +90,7 @@ final class JournalDeChantierUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Brouillon enregistré"].waitForExistence(timeout: 10))
         capture("03-journal-enregistre")
 
-        app.buttons["Déficiences"].tap()
+        app.tabBars.buttons["Déficiences"].tap()
         app.buttons["addDeficiencyButton"].tap()
         saisir(app.textFields["deficiencyTitleField"], "Défaut UI")
         saisir(app.descendants(matching: .any)["deficiencyDescriptionField"], "Description du défaut")
@@ -123,14 +123,14 @@ final class JournalDeChantierUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Électricité"].exists)
         app.buttons["Fermer"].tap()
         app.staticTexts["Projet UI modifié"].tap()
-        app.buttons["Journal"].tap()
+        app.tabBars.buttons["Journal"].tap()
         let presenceRelue = app.staticTexts["Entreprise UI"]
         rendreVisible(presenceRelue, dans: app)
         XCTAssertTrue(presenceRelue.exists)
         let travauxRelus = app.descendants(matching: .any)["journalWorksField"]
         rendreVisible(travauxRelus, dans: app)
         XCTAssertEqual(travauxRelus.value as? String, "Travaux UI persistés")
-        app.buttons["Déficiences"].tap()
+        app.tabBars.buttons["Déficiences"].tap()
         XCTAssertTrue(app.staticTexts["D-001 · Défaut UI"].waitForExistence(timeout: 10))
         app.staticTexts["D-001 · Défaut UI"].tap()
         attendreStatut("Vérifiée", dans: app)
@@ -154,7 +154,7 @@ final class JournalDeChantierUITests: XCTestCase {
         let terminer = app.buttons["Terminé"]
         if terminer.exists { terminer.tap() }
 
-        app.buttons["Aperçu"].tap()
+        app.tabBars.buttons["Aperçu"].tap()
         let annuler = app.buttons["Annuler"]
         XCTAssertTrue(annuler.waitForExistence(timeout: 5))
         annuler.tap()
@@ -202,7 +202,7 @@ final class JournalDeChantierUITests: XCTestCase {
         app.launchArguments = ["--preview", "apercu"]
         app.launch()
         XCTAssertTrue(app.navigationBars["École secondaire"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["Vue d’ensemble"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Suivi du chantier"].waitForExistence(timeout: 10))
         capture("preview-apercu")
     }
 
@@ -211,6 +211,9 @@ final class JournalDeChantierUITests: XCTestCase {
         app.launchArguments = ["--preview", "journal"]
         app.launch()
         XCTAssertTrue(app.navigationBars["École secondaire"].waitForExistence(timeout: 10))
+        let meteo = app.descendants(matching: .any)["journalWeatherSummary"].firstMatch
+        XCTAssertTrue(meteo.waitForExistence(timeout: 10))
+        capture("preview-journal-meteo")
         let travaux = app.descendants(matching: .any)["journalWorksField"]
         rendreVisible(travaux, dans: app)
         XCTAssertEqual(travaux.value as? String, "Pose des cloisons et contrôle des ouvertures.")

@@ -17,6 +17,7 @@ struct DeficiencesProjetView: View {
     @State private var gravite: GraviteDeficience?
     @State private var entrepriseID: UUID?
     @State private var retardSeulement = false
+    @State private var filtresOuverts = false
     @State private var creation = false
     @State private var erreur: String?
 
@@ -34,7 +35,8 @@ struct DeficiencesProjetView: View {
 
     var body: some View {
         List {
-            Section("Filtres") {
+            Section {
+                DisclosureGroup(isExpanded: $filtresOuverts) {
                 Picker("Statut", selection: $statut) {
                     Text("Tous").tag(StatutDeficience?.none)
                     ForEach(StatutDeficience.allCases, id: \.self) { Text(libelle($0)).tag(Optional($0)) }
@@ -48,6 +50,9 @@ struct DeficiencesProjetView: View {
                     ForEach(compagnies, id: \.id) { Text($0.nom).tag(Optional($0.id)) }
                 }
                 Toggle("En retard seulement", isOn: $retardSeulement)
+                } label: {
+                    Label("Filtres", systemImage: "line.3.horizontal.decrease")
+                }
             }
             Section("Déficiences (\(resultats.count))") {
                 if resultats.isEmpty {
@@ -134,7 +139,7 @@ private struct DetailDeficience: View {
                         Text(item.details)
                         LabeledContent("Entreprise", value: compagnies.first(where: { $0.id == item.entrepriseID })?.nom ?? "Entreprise introuvable")
                         LabeledContent("Échéance") { Text(item.echeance, format: .dateTime.day().month().year()).environment(\.timeZone, fuseau) }
-                        LabeledContent("Position", value: "\(item.latitude), \(item.longitude)")
+                        LibellePositionChantier(position: PositionChantier(latitude: item.latitude, longitude: item.longitude))
                     }
                     Section("Photos") {
                         ForEach(item.photoReferences, id: \.self) { reference in
@@ -240,7 +245,7 @@ private struct FormulaireDeficience: View {
                 }
                 Section("Position obligatoire") {
                     Button(position == nil ? "Choisir sur la carte" : "Modifier la position") { carte = true }
-                    if let position { Text("\(position.latitude), \(position.longitude)").font(.caption).foregroundStyle(.secondary) }
+                    if let position { LibellePositionChantier(position: position).font(.subheadline) }
                     #if DEBUG
                     if modeDemo {
                         Button("Utiliser une position de démonstration") { position = projet.position ?? PositionChantier(latitude: 45.5019, longitude: -73.5674) }
