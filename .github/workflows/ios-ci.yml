@@ -84,10 +84,14 @@ jobs:
       - name: Build and test once
         run: |
           set -o pipefail
+          xcrun simctl boot "$SIMULATOR_ID" || true
+          xcrun simctl bootstatus "$SIMULATOR_ID" -b
           xcodebuild test \
             -project JournalDeChantier.xcodeproj \
             -scheme JournalDeChantier \
             -destination "platform=iOS Simulator,id=${SIMULATOR_ID}" \
+            -parallel-testing-enabled NO \
+            -destination-timeout 60 \
             -resultBundlePath TestResults.xcresult \
             | tee xcodebuild.log
       - name: Extract requested screenshots
