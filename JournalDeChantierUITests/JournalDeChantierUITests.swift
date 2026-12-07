@@ -169,6 +169,34 @@ final class JournalDeChantierUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Projets"].waitForExistence(timeout: 10))
     }
 
+    func testSignerAvecUnTraceTactileEtVerrouillerLeJournal() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--preview", "apercu"]
+        app.launch()
+        let raccourci = app.buttons["quickJournalButton"]
+        rendreVisible(raccourci, dans: app)
+        raccourci.tap()
+
+        let ouvrirSignature = app.buttons["signJournalButton"]
+        rendreVisible(ouvrirSignature, dans: app)
+        ouvrirSignature.tap()
+        let toile = app.descendants(matching: .any)["signatureCanvas"].firstMatch
+        XCTAssertTrue(toile.waitForExistence(timeout: 8))
+        let signer = app.buttons["confirmSignatureButton"]
+        XCTAssertFalse(signer.isEnabled)
+        let debut = toile.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.4))
+        let fin = toile.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: 0.62))
+        debut.press(forDuration: 0.08, thenDragTo: fin)
+        let activation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: signer)
+        XCTAssertEqual(XCTWaiter.wait(for: [activation], timeout: 5), .completed)
+        capture("signature-tactile")
+        signer.tap()
+        let verrou = app.descendants(matching: .any)["signedJournalStatus"].firstMatch
+        for _ in 0..<4 where !verrou.isHittable { app.swipeDown() }
+        XCTAssertTrue(verrou.waitForExistence(timeout: 8))
+        XCTAssertFalse(app.buttons["saveJournalButton"].exists)
+    }
+
     func testApercuFixture() {
         let app = XCUIApplication()
         app.launchArguments = ["--preview", "apercu"]

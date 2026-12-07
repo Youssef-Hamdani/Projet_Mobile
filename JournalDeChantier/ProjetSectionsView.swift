@@ -11,6 +11,7 @@ struct ProjetSectionsView: View {
     let dependances: DependancesChantier
     @Binding var modification: Bool
     @Environment(\.dismiss) private var fermer
+    @Environment(\.accessibilityReduceMotion) private var mouvementReduit
     @State private var section: SectionProjet
     @State private var journal: JournalViewModel
     @State private var sortieEnAttente: Sortie?
@@ -28,7 +29,11 @@ struct ProjetSectionsView: View {
     }
 
     var body: some View {
-        contenu
+        ZStack {
+            contenu
+                .id(section)
+                .transition(.opacity)
+        }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 Picker("Section", selection: Binding(get: { section }, set: { demander(.section($0)) })) {
                     Text("Aperçu").tag(SectionProjet.apercu)
@@ -106,7 +111,9 @@ struct ProjetSectionsView: View {
             journal.changerDate(date)
         case .section(let cible):
             if section == .journal { journal.quitterEdition() }
-            section = cible
+            withAnimation(mouvementReduit ? .easeOut(duration: 0.12) : .smooth(duration: 0.28)) {
+                section = cible
+            }
         case .retour:
             journal.quitterEdition()
             fermer()

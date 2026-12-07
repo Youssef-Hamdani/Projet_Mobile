@@ -21,6 +21,11 @@ on:
         default: test
         type: choice
         options: [build, test, demo]
+      package_ipa:
+        description: Package an unsigned iPhone IPA after a passing build or test.
+        required: false
+        default: false
+        type: boolean
       capture_screenshots:
         description: Extract UI-test screenshots as a one-day artifact.
         required: false
@@ -142,7 +147,8 @@ jobs:
             "${result_args[@]}" \
             2>&1 | tee xcodebuild.log
       - name: Build unsigned iPhone IPA
-        if: ${{ inputs.mode == 'device' }}
+        if: ${{ inputs.mode == 'device' || (inputs.package_ipa && steps.build_test.outcome == 'success') }}
+        id: device_build
         run: |
           set -euo pipefail
           xcodebuild -project JournalDeChantier.xcodeproj -scheme JournalDeChantier -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath DeviceBuild CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build 2>&1 | tee xcodebuild.log
@@ -161,7 +167,7 @@ jobs:
           zip -qry JournalDeChantier.ipa Payload
           unzip -l JournalDeChantier.ipa | grep 'Payload/JournalDeChantier.app/Info.plist' >/dev/null
       - name: Upload unsigned iPhone IPA
-        if: ${{ success() && inputs.mode == 'device' }}
+        if: ${{ success() && steps.device_build.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
           name: journal-unsigned-iphone-${{ github.run_id }}

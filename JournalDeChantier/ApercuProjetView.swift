@@ -30,11 +30,11 @@ struct ApercuProjetView: View {
                 }
                 Text("Accès rapide").font(.headline)
                 VStack(spacing: 0) {
-                    action("Journal de chantier", symbole: "book.closed", action: ouvrirJournal)
+                    action("Journal de chantier", symbole: "book.closed", identifiant: "quickJournalButton", action: ouvrirJournal)
                     Divider().padding(.leading, 52)
-                    action("Déficiences", symbole: "checklist", action: ouvrirDeficiences)
+                    action("Déficiences", symbole: "checklist", identifiant: "quickDeficienciesButton", action: ouvrirDeficiences)
                     Divider().padding(.leading, 52)
-                    action("Rapports", symbole: "doc.text", action: ouvrirRapport)
+                    action("Rapports", symbole: "doc.text", identifiant: "quickReportsButton", action: ouvrirRapport)
                 }.background(.background, in: RoundedRectangle(cornerRadius: 16))
             }.padding()
         }
@@ -53,14 +53,30 @@ struct ApercuProjetView: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func action(_ titre: String, symbole: String, action: @escaping () -> Void) -> some View {
+    private func action(_ titre: String, symbole: String, identifiant: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 14) {
-                Image(systemName: symbole).frame(width: 24)
+                Image(systemName: symbole).foregroundStyle(.tint).frame(width: 24)
                 Text(titre).foregroundStyle(.primary)
                 Spacer()
                 Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
-            }.padding()
+            }
+            .padding()
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(RaccourciChantierStyle())
+        .accessibilityIdentifier(identifiant)
+    }
+}
+
+private struct RaccourciChantierStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var mouvementReduit
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background(configuration.isPressed ? Color.accentColor.opacity(0.12) : .clear)
+            .scaleEffect(configuration.isPressed && !mouvementReduit ? 0.99 : 1)
+            .animation(configuration.isPressed || mouvementReduit ? nil : .smooth(duration: 0.23), value: configuration.isPressed)
     }
 }

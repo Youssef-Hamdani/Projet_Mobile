@@ -22,6 +22,8 @@ final class JournalViewModel {
     private(set) var journal: JournalChantier?
     private(set) var charge = false
     private(set) var rechercheMeteo = false
+    enum EtatMeteo { case repos, actualisee, indisponible }
+    private(set) var etatMeteo = EtatMeteo.repos
     private var rechercheID = UUID()
     private var meteoOriginale: MeteoSaisie?
     private struct EtatEdition: Equatable {
@@ -79,6 +81,7 @@ final class JournalViewModel {
     private func invaliderMeteo() {
         rechercheID = UUID()
         rechercheMeteo = false
+        etatMeteo = .repos
     }
 
     func charger() async {
@@ -124,9 +127,10 @@ final class JournalViewModel {
                   jour == jourDemande, projet.timeZoneIdentifier == fuseau, projet.position == position else { return }
             appliquer(meteo)
             if preremplissage { reference?.meteo = champsMeteo }
+            etatMeteo = .actualisee
         } catch {
             guard !Task.isCancelled, rechercheID == id, jour == jourDemande else { return }
-            erreur = ErreurService.meteoIndisponible.localizedDescription
+            etatMeteo = .indisponible
         }
     }
 
@@ -222,9 +226,7 @@ struct JournalProjetView: View {
     let modele: JournalViewModel
     let demanderDate: (Date) -> Void
     @State private var signatureOuverte = false
-    @State private var dessin = PKDrawing()
     @State private var confirmerMeteo = false
-    @State private var confirmerAnnulationSignature = false
     @FocusState private var champActif: Champ?
 
     var body: some View {
@@ -261,16 +263,14 @@ struct JournalProjetView: View {
                             .multilineTextAlignment(.trailing)
                     }
                     if modele.projet.position != nil && !modele.verrouille {
-                        Button("Actualiser la météo", systemImage: "cloud.sun") {
+                        ActualisationMeteoView(enCours: modele.rechercheMeteo, etat: modele.etatMeteo) {
                             if modele.meteoManuelleProtegee {
                                 confirmerMeteo = true
                             } else {
                                 Task { await modele.recupererMeteo() }
                             }
                         }
-                        .disabled(modele.rechercheMeteo)
                     }
-                    if modele.rechercheMeteo { ProgressView("Chargement de la météo") }
                 }
                 Section("Effectifs par entreprise") {
                     ForEach(modele.presences, id: \.entrepriseID) { presence in
@@ -320,7 +320,7 @@ struct JournalProjetView: View {
                         .accessibilityIdentifier("saveJournalButton")
                     if modele.journal != nil {
                         Button("Signer et verrouiller le journal", systemImage: "signature") {
-                            dessin = PKDrawing()
+                            champActif = nil
                             signatureOuverte = true
                         }
                         .accessibilityIdentifier("signJournalButton")
@@ -346,66 +346,153 @@ struct JournalProjetView: View {
             Text("Les valeurs actuelles seront remplacées si la recherche aboutit.")
         }
         .sheet(isPresented: $signatureOuverte) {
-            NavigationStack {
-                VStack(alignment: .leading, spacing: 16) {
-                    Text("Signez pour verrouiller ce journal. Son contenu deviendra immuable.")
-                    ToileSignature(dessin: $dessin)
-                        .frame(minHeight: 180)
-                        .background(.white, in: RoundedRectangle(cornerRadius: 12))
-                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.gray.opacity(0.4)))
-                    Button("Effacer", systemImage: "eraser") { dessin = PKDrawing() }
-                    if let erreur = modele.erreur { Text(erreur).foregroundStyle(.red) }
-                    Spacer()
-                }
-                .padding()
-                .navigationTitle("Signature")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("Annuler") {
-                            if dessin.strokes.isEmpty { signatureOuverte = false }
-                            else { confirmerAnnulationSignature = true }
-                        }
-                    }
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Signer") { if modele.signer(dessin) { signatureOuverte = false } }
-                            .disabled(dessin.strokes.isEmpty)
-                    }
-                }
-                .confirmationDialog("Abandonner le tracé ?", isPresented: $confirmerAnnulationSignature, titleVisibility: .visible) {
-                    Button("Abandonner le tracé", role: .destructive) { signatureOuverte = false }
-                    Button("Continuer à signer", role: .cancel) {}
-                }
-            }
-            .interactiveDismissDisabled(!dessin.strokes.isEmpty)
+            SignatureJournalView(modele: modele)
         }
     }
 }
 
-private struct ToileSignature: UIViewRepresentable {
-    @Binding var dessin: PKDrawing
+private struct ActualisationMeteoView: View {
+    let enCours: Bool
+    let etat: JournalViewModel.EtatMeteo
+    let actualiser: () -> Void
+    @State private var afficherProgression = false
+    @Environment(\.accessibilityReduceMotion) private var mouvementReduit
 
-    func makeCoordinator() -> Coordinateur { Coordinateur(dessin: $dessin) }
+    private var message: String {
+        if enCours && afficherProgression { return "Recherche en cours…" }
+        switch etat {
+        case .repos: return "Source Open-Meteo"
+        case .actualisee: return "Météo actualisée"
+        case .indisponible: return "Météo indisponible. Saisie manuelle possible."
+        }
+    }
+
+    var body: some View {
+        Button(action: actualiser) {
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Actualiser la météo")
+                    Text(message)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .contentTransition(.opacity)
+                        .animation(mouvementReduit ? nil : .easeOut(duration: 0.18), value: message)
+                        .accessibilityIdentifier("weatherRefreshStatus")
+                }
+                Spacer()
+                ZStack {
+                    Image(systemName: etat == .actualisee ? "checkmark.circle" : "arrow.clockwise")
+                        .opacity(enCours && afficherProgression ? 0 : 1)
+                    if enCours && afficherProgression { ProgressView().controlSize(.small) }
+                }
+                .frame(width: 22, height: 22)
+                .accessibilityHidden(true)
+            }
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .disabled(enCours)
+        .accessibilityIdentifier("refreshWeatherButton")
+        .task(id: enCours) {
+            afficherProgression = false
+            guard enCours else { return }
+            try? await Task.sleep(for: .milliseconds(250))
+            if !Task.isCancelled { afficherProgression = true }
+        }
+    }
+}
+
+private struct SignatureJournalView: View {
+    let modele: JournalViewModel
+    @Environment(\.dismiss) private var fermer
+    @State private var toile = PKCanvasView()
+    @State private var aTrace = false
+    @State private var confirmerAnnulation = false
+
+    var body: some View {
+        NavigationStack {
+            VStack(alignment: .leading, spacing: 16) {
+                Text("Signez avec votre doigt dans la zone blanche.")
+                    .font(.headline)
+                ToileSignature(toile: toile) { trace in
+                    if aTrace != trace { aTrace = trace }
+                }
+                .frame(maxWidth: .infinity)
+                .frame(height: 220)
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 12)
+                        .strokeBorder(Color.secondary.opacity(0.35))
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+                Button("Effacer le tracé", systemImage: "eraser") {
+                    toile.drawing = PKDrawing()
+                    aTrace = false
+                }
+                .disabled(!aTrace)
+                .accessibilityIdentifier("clearSignatureButton")
+                Text("Une fois signé, le journal ne pourra plus être modifié.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                if let erreur = modele.erreur { Text(erreur).foregroundStyle(.red) }
+                Spacer(minLength: 0)
+            }
+            .padding()
+            .navigationTitle("Signature")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Annuler") {
+                        if aTrace { confirmerAnnulation = true }
+                        else { fermer() }
+                    }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Signer") { if modele.signer(toile.drawing) { fermer() } }
+                        .disabled(!aTrace)
+                        .accessibilityIdentifier("confirmSignatureButton")
+                }
+            }
+            .confirmationDialog("Abandonner le tracé ?", isPresented: $confirmerAnnulation, titleVisibility: .visible) {
+                Button("Abandonner le tracé", role: .destructive) { fermer() }
+                Button("Continuer à signer", role: .cancel) {}
+            }
+        }
+        .interactiveDismissDisabled(aTrace)
+    }
+}
+
+private struct ToileSignature: UIViewRepresentable {
+    let toile: PKCanvasView
+    let traceChange: (Bool) -> Void
+
+    func makeCoordinator() -> Coordinateur { Coordinateur(traceChange: traceChange) }
 
     func makeUIView(context: Context) -> PKCanvasView {
-        let toile = PKCanvasView()
+        toile.overrideUserInterfaceStyle = .light
         toile.drawingPolicy = .anyInput
-        toile.backgroundColor = .clear
+        toile.backgroundColor = .white
+        toile.isScrollEnabled = false
+        toile.bounces = false
         toile.tool = PKInkingTool(.pen, color: .black, width: 3)
+        toile.isAccessibilityElement = true
+        toile.accessibilityIdentifier = "signatureCanvas"
+        toile.accessibilityLabel = "Zone de signature"
         toile.delegate = context.coordinator
         return toile
     }
 
-    func updateUIView(_ toile: PKCanvasView, context: Context) {
-        if toile.drawing != dessin { toile.drawing = dessin }
+    func updateUIView(_ view: PKCanvasView, context: Context) {
+        context.coordinator.traceChange = traceChange
     }
 
     final class Coordinateur: NSObject, PKCanvasViewDelegate {
-        @Binding var dessin: PKDrawing
-        init(dessin: Binding<PKDrawing>) { _dessin = dessin }
+        var traceChange: (Bool) -> Void
+        init(traceChange: @escaping (Bool) -> Void) { self.traceChange = traceChange }
 
         func canvasViewDrawingDidChange(_ canvasView: PKCanvasView) {
-            if dessin != canvasView.drawing { dessin = canvasView.drawing }
+            traceChange(!canvasView.drawing.strokes.isEmpty)
         }
     }
 }
