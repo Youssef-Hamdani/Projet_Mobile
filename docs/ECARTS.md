@@ -1,29 +1,15 @@
-# Écarts de remise et accès au suivi
+# Écarts entre la conception remise 1 et l’application finale
 
-## Outil de suivi exigé et outil autorisé
+| Sujet | Écart et raison | Décision ou provenance |
+| --- | --- | --- |
+| Suivi du projet | GitHub Projects est le tableau actif. Il reprend les 28 cartes, leurs liens, estimations, dépendances et historique disponible. Trello demeure le dossier historique. | L’auteur a choisi un seul tableau actif. Codex a réalisé l’import. |
+| Dépôt de remise et accès | Le code testé est sur GitHub `main`. L’énoncé demande GitLab pour le code et nomme Trello ou GitLab pour le tableau accessible au professeur. La migration et la vérification d’accès ont été différées. | Report demandé par l’auteur. Acceptation de GitHub par l’enseignant et invitation non confirmées. |
+| Avis de modification | Aucune exigence supplémentaire issue d’un avis n’a été intégrée. | Selon l’auteur, le professeur a annulé l’avis. Aucun avis écrit distinct n’a été reçu dans les sources de travail. |
+| Liens métiers | Les associations par UUID restent en place. Le dépôt valide les références aux projets, entreprises et journaux. La relation SwiftData déficience–photos a un inverse et une cascade. | L’auteur a retenu les UUID après discussion des implications d’une migration et de la suppression d’historique. |
+| Jour civil | Toronto est le défaut. Le projet permet d’enregistrer un autre fuseau. Le raccourci copie l’identifiant du fuseau courant au moment du choix. | L’auteur a demandé un défaut Toronto réglable. Codex a choisi une copie explicite du fuseau courant pour stabiliser l’historique. |
+| Navigation et hiérarchie | La barre d’onglets native remplace le contrôle segmenté de la maquette. L’aperçu met le journal du jour en avant. Le journal affiche la météo sous forme de synthèse, avec la saisie détaillée à la demande. | L’auteur a signalé le manque de hiérarchie et les transitions brusques sur iPhone. Codex a choisi les composants SwiftUI et leur agencement. |
+| Localisation | Le choix de position affiche une adresse ou un lieu quand le géocodage inverse aboutit. Le repère et les coordonnées durables restent la référence. | L’auteur a demandé une position lisible. Codex a intégré le géocodage inverse Apple avec repli sur le repère. |
+| Intégrité et retours d’interface | La navigation protège le brouillon. Les réponses météo tardives et le remplacement des valeurs manuelles sont contrôlés. Le suivi des retards et du jour civil se recalcule avec les données chargées. | Durcissement demandé par l’auteur. Implémentation et tests réalisés par Codex. |
+| Rapports et signature | Les PDF obligatoires sont paginés, prévisualisables et partageables. Le tracé et les photos enrichissent les rapports. La préparation affiche l’état en cours et le résultat. | L’auteur a signalé le tracé absent du PDF et le manque de retour au toucher. Codex a choisi le rendu noir à partir du tracé et le retour de progression. |
 
-L’énoncé de remise demande un tableau Trello ou GitLab accessible à l’enseignant (voir la matrice [REQUIREMENTS.md](REQUIREMENTS.md), « Remise, suivi et points ouverts », source É p. 6). La décision explicite de l’utilisateur est d’utiliser exclusivement GitHub et de migrer le tableau Trello vers le dépôt privé [Projet_Mobile](https://github.com/Youssef-Hamdani/Projet_Mobile).
-
-Le projet GitHub est privé et lié au dépôt. La source [Trello](https://trello.com/b/22L2Fgvd/journal-de-chantier-420-c56-jo) est conservée en lecture seule. L’utilisateur a différé la migration vers GitLab; aucun dépôt GitLab n’a été créé. Aucun accès GitHub à l’enseignant n’a été demandé ni accordé; la visibilité de l’enseignant est différée à sa demande.
-
-## Conséquence à traiter avant la remise
-
-La remise ne démontre pas encore l’accès enseignant exigé par l’énoncé. L’utilisateur a explicitement différé la visibilité de l’enseignant et la migration GitLab. Aucun nom de compte enseignant n’a été fourni ou confirmé et aucune invitation n’a été envoyée. L’acceptation de GitHub comme remplacement de Trello/GitLab n’est pas établie.
-
-## Avis de modification annulé
-
-L’utilisateur rapporte que le professeur a annulé l’avis de modification. Aucun avis n’a été joint ou reçu. Les issues [#18](https://github.com/Youssef-Hamdani/Projet_Mobile/issues/18) (analyse) et [#20](https://github.com/Youssef-Hamdani/Projet_Mobile/issues/20) (intégration) sont fermées avec l’état GitHub « not planned », avec cette raison consignée. Aucun travail d’intégration d’un avis n’est prévu. La documentation générale des écarts demeure dans cette page et l’issue [#25](https://github.com/Youssef-Hamdani/Projet_Mobile/issues/25).
-
-## Import
-
-Les 28 cartes Trello ont été importées comme issues GitHub avec noms, descriptions, estimations, dépendances, liens source et états. Les issues ont ensuite été classées selon le PR de démonstration et les éléments à vérifier manuellement; le détail figure dans [PROJECT_TRACKING.md](PROJECT_TRACKING.md). La migration n’a modifié ni archivé ni supprimé les cartes Trello; la source reste l’historique.
-
-## Durcissement du 7 décembre
-
-L’auteur a choisi de conserver les associations UUID pour cette version. La relation SwiftData entre une déficience et ses photos reste en place. Le scénario de migration envisagé conserverait les UUID et la clé chantier/jour, relierait les anciens enregistrements en plusieurs étapes et vérifierait l’absence de références orphelines avant tout retrait de colonne. La suppression d’un chantier ou d’une entreprise resterait bloquée en présence d’historique, et les fichiers de signature et de photo conserveraient leurs chemins. Aucun changement de schéma relationnel ni action de suppression supplémentaire n’a été introduit.
-
-Les confirmations de navigation du journal, la protection de la météo manuelle et l’actualisation des indicateurs renforcent les parcours déjà prévus. Le rapport partageable d’un journal et celui des déficiences sont obligatoires. L’inclusion du tracé de signature et des photos dans ces PDF améliore leur présentation et complète les pièces déjà stockées.
-
-## Navigation et lisibilité sur iPhone
-
-La barre d’onglets SwiftUI remplace le sélecteur segmenté de la maquette (p. 7) et garde les trois destinations. La température et les précipitations sont visibles avant les champs de saisie. Le journal du jour est l’action principale de l’aperçu. La localisation conserve ses coordonnées enregistrées et affiche un libellé issu du géocodage inverse quand il est disponible. Le repère reste visible sur la carte sans adresse résolue. Le PDF représente le tracé conservé en encre noire pour assurer sa lisibilité sur papier.
+Le [tableau GitHub](https://github.com/users/Youssef-Hamdani/projects/1) est privé. Le [tableau Trello original](https://trello.com/b/22L2Fgvd/journal-de-chantier-420-c56-jo) est conservé. Les issues [#18](https://github.com/Youssef-Hamdani/Projet_Mobile/issues/18) et [#20](https://github.com/Youssef-Hamdani/Projet_Mobile/issues/20) consignent l’annulation déclarée. L’issue [#25](https://github.com/Youssef-Hamdani/Projet_Mobile/issues/25) suit la remise finale.

@@ -77,8 +77,14 @@ Après chaque changement, lisez l’état courant avec `gh pr view 29 --repo You
 
 Le tableau Trello ne fournissait pas de commentaires ni de checklists sur ces cartes; aucun n’a été omis lors de la migration.
 
-## Dernière vérification macOS
+## Historique des validations macOS
 
-Le durcissement est suivi dans le [PR #30](https://github.com/Youssef-Hamdani/Projet_Mobile/pull/30). Le [run du durcissement](https://github.com/Youssef-Hamdani/Projet_Mobile/actions/runs/47760612685) a passé 20 tests sur 20 et publié les deux exemples PDF. Le [run matériel](https://github.com/Youssef-Hamdani/Projet_Mobile/actions/runs/47759614350) a produit l’IPA ARM64 non signé à partir du socle validé. L’installation physique est à confirmer par l’auteur.
+Le durcissement est suivi dans le [PR #30](https://github.com/Youssef-Hamdani/Projet_Mobile/pull/30). L’[exécution du durcissement](https://github.com/Youssef-Hamdani/Projet_Mobile/actions/runs/47760612685) a passé 20 tests sur 20 et publié les deux exemples PDF. La [première compilation matérielle](https://github.com/Youssef-Hamdani/Projet_Mobile/actions/runs/47759614350) a produit l’IPA ARM64 non signé à partir du socle validé.
 
 Le commit `2a38ca2` a passé les 14 tests sur iPhone 16 Pro, iOS 18.5 et Xcode 16.4. Le scénario a relu les données et la photo après relance. Le rapport HTML, les captures, l’état JSON exporté et les diagnostics sont associés à la [CI finale du parcours](https://github.com/Youssef-Hamdani/Projet_Mobile/actions/runs/47755260673) et à la [demande d’intégration](https://github.com/Youssef-Hamdani/Projet_Mobile/pull/29). Les vérifications manuelles de localisation, photothèque réelle, météo en direct, toile de signature et partage PDF restent distinctes.
+
+## Révision fonctionnelle de remise
+
+GitHub `main` et `feat/journal-device-polish` pointent vers `a5df45b`, qui a réussi **22 tests sur 22** sur simulateur et produit l’IPA Release ARM64. L’auteur rapporte avoir testé le périmètre fonctionnel sur iPhone physique. Le compte rendu manuel est global. Les vérifications détaillées du mode avion et du partage par destination restent distinctes de ce retour. [Preuves CI](https://github.com/Youssef-Hamdani/Projet_Mobile/actions/runs/47769607760)
+
+La remise suit l’[issue #25](https://github.com/Youssef-Hamdani/Projet_Mobile/issues/25). Le transfert GitLab, l’accès enseignant au tableau et la répétition en Xcode restent ouverts.
