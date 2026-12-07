@@ -2,6 +2,7 @@ import Foundation
 import SwiftData
 
 /// Seules les commandes validées du dépôt peuvent ouvrir une mutation de modèle.
+// Seul ce fichier peut créer l’autorisation que les modèles exigent pour leurs mutations métier.
 struct MutationChantier {
     fileprivate init() {}
 }
@@ -113,6 +114,7 @@ enum ChantierErreur: LocalizedError {
         return modele
     }
 
+    // Un échec annule les mutations en attente dans le contexte, y compris les insertions et suppressions.
     private func sauvegarder() throws {
         do { try context.save() } catch { context.rollback(); throw error }
     }

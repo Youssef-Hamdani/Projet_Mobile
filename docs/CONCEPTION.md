@@ -18,20 +18,22 @@ Le niveau 1 comprend projets, journaux, entreprises, déficiences, recherche, ra
 
 ```mermaid
 flowchart TD
-    A["JournalDeChantierApp · DependancesChantier"]
-    U["SwiftUI · ProjetsView, ProjetSectionsView, formulaires"]
-    V["JournalViewModel · TableauProjetViewModel"]
-    R["Contrats des dépôts · SwiftDataChantierRepository"]
+    A["App · JournalDeChantierApp et DependancesChantier"]
+    U["Features · écrans et formulaires SwiftUI"]
+    V["Features/Journal et Features/TableauDeBord · ViewModels"]
+    R["Repositories · contrats et SwiftDataChantierRepository"]
     M["ModelContext · chantier.store"]
-    P["FichiersChantier · Pieces"]
-    S["OpenMeteoService · URLSession"]
-    Q["RapportPDFService · UIGraphicsPDFRenderer"]
-    N["ServiceLocalisation · MapKit / Core Location"]
+    P["Services · FichiersChantier et Pieces"]
+    S["Services · OpenMeteoService et URLSession"]
+    Q["Services · RapportPDFService et UIGraphicsPDFRenderer"]
+    N["Services · ServiceLocalisation / Components · PositionPicker"]
     A --> U & R & P & S
     U --> V & R & N
     V --> R & S & P & Q
     R --> M & P
 ```
+
+Voir la [carte du code](../CODEBASE_MAP.md) pour les dossiers du navigateur Xcode. Le diagramme du PDF décrit les mêmes responsabilités fonctionnelles.
 
 Les écrans complexes utilisent des ViewModels `@Observable` et les formulaires courts transmettent leurs brouillons directement au dépôt. Les contrats de projet, entreprise, journal et déficience partagent une implémentation locale. Les vues et ViewModels passent par ces contrats. Les opérations d’écriture sont synchrones sur l’acteur principal, avec sauvegarde explicite et retour arrière en cas d’échec. Les setters protégés et `MutationChantier` réservent les opérations métier au dépôt. Les dossiers de validation Debug sont distincts du magasin ordinaire. Aucun package Swift tiers n’est utilisé.
 

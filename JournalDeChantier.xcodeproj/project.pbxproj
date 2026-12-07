@@ -6,38 +6,74 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		A10000000000000000000001 /* JournalDeChantierApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000011 /* JournalDeChantierApp.swift */; };
 		A10000000000000000000005 /* SiteJournalStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000015 /* SiteJournalStoreTests.swift */; };
 		A10000000000000000000006 /* JournalDeChantierUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000016 /* JournalDeChantierUITests.swift */; };
-		A20000000000000000000001 /* ChantierModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = A30000000000000000000001; };
-		A20000000000000000000002 /* ChantierRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = A30000000000000000000002; };
-		A20000000000000000000003 /* ProjetsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A30000000000000000000003; };
-		A20000000000000000000004 /* ApercuProjetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A30000000000000000000004; };
-		A20000000000000000000005 /* ChantierServices.swift in Sources */ = {isa = PBXBuildFile; fileRef = A30000000000000000000005; };
-		A20000000000000000000006 /* PositionPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = A30000000000000000000006; };
-		A20000000000000000000007 /* JournalProjetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A30000000000000000000007; };
-		A20000000000000000000008 /* DeficiencesProjetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A30000000000000000000008; };
-		A20000000000000000000009 /* ProjetSectionsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A30000000000000000000009; };
-		A2000000000000000000000A /* DonneesDemo.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3000000000000000000000A; };
+		A20000000000000000000001 /* Projet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A30000000000000000000001 /* Projet.swift */; };
+		D20000000000000000000002 /* Entreprise.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000002 /* Entreprise.swift */; };
+		D20000000000000000000003 /* JournalChantier.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000003 /* JournalChantier.swift */; };
+		D20000000000000000000004 /* Deficience.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000004 /* Deficience.swift */; };
+		D20000000000000000000005 /* MeteoSaisie.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000005 /* MeteoSaisie.swift */; };
+		D20000000000000000000006 /* JourChantier.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000006 /* JourChantier.swift */; };
+		A20000000000000000000002 /* ChantierRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = A30000000000000000000002 /* ChantierRepository.swift */; };
+		A10000000000000000000001 /* JournalDeChantierApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000011 /* JournalDeChantierApp.swift */; };
+		D20000000000000000000009 /* DependancesChantier.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000009 /* DependancesChantier.swift */; };
+		A2000000000000000000000A /* DonneesDemo.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3000000000000000000000A /* DonneesDemo.swift */; };
+		D2000000000000000000000B /* FichiersChantier.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1000000000000000000000B /* FichiersChantier.swift */; };
+		A20000000000000000000005 /* OpenMeteoService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A30000000000000000000005 /* OpenMeteoService.swift */; };
+		D2000000000000000000000D /* RapportPDFService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1000000000000000000000D /* RapportPDFService.swift */; };
+		D2000000000000000000000E /* ServiceLocalisation.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1000000000000000000000E /* ServiceLocalisation.swift */; };
+		A20000000000000000000006 /* PositionPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = A30000000000000000000006 /* PositionPicker.swift */; };
+		A20000000000000000000003 /* ProjetsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A30000000000000000000003 /* ProjetsView.swift */; };
+		D20000000000000000000011 /* FormulaireProjet.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000011 /* FormulaireProjet.swift */; };
+		D20000000000000000000012 /* EntreprisesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000012 /* EntreprisesView.swift */; };
+		A20000000000000000000008 /* DeficiencesProjetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A30000000000000000000008 /* DeficiencesProjetView.swift */; };
+		D20000000000000000000014 /* FormulaireDeficience.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000014 /* FormulaireDeficience.swift */; };
+		D20000000000000000000015 /* JournalViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000015 /* JournalViewModel.swift */; };
+		A20000000000000000000007 /* JournalProjetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A30000000000000000000007 /* JournalProjetView.swift */; };
+		D20000000000000000000017 /* SignatureJournalView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000017 /* SignatureJournalView.swift */; };
+		A20000000000000000000009 /* ProjetSectionsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A30000000000000000000009 /* ProjetSectionsView.swift */; };
+		D20000000000000000000019 /* TableauProjetViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000019 /* TableauProjetViewModel.swift */; };
+		D2000000000000000000001A /* TableauProjetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1000000000000000000001A /* TableauProjetView.swift */; };
+		A20000000000000000000004 /* ApercuProjetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A30000000000000000000004 /* ApercuProjetView.swift */; };
+		D2000000000000000000001C /* RapportsProjetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1000000000000000000001C /* RapportsProjetView.swift */; };
+		D2000000000000000000001D /* TableauProjetViewModel+Rapports.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1000000000000000000001D /* TableauProjetViewModel+Rapports.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		A10000000000000000000021 /* JournalDeChantier.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = JournalDeChantier.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000022 /* JournalDeChantierTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = JournalDeChantierTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000023 /* JournalDeChantierUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = JournalDeChantierUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		A10000000000000000000011 /* JournalDeChantierApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JournalDeChantierApp.swift; sourceTree = "<group>"; };
 		A10000000000000000000015 /* SiteJournalStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SiteJournalStoreTests.swift; sourceTree = "<group>"; };
 		A10000000000000000000016 /* JournalDeChantierUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JournalDeChantierUITests.swift; sourceTree = "<group>"; };
-		A30000000000000000000001 /* ChantierModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChantierModels.swift; sourceTree = "<group>"; };
+		A30000000000000000000001 /* Projet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Projet.swift; sourceTree = "<group>"; };
+		D10000000000000000000002 /* Entreprise.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Entreprise.swift; sourceTree = "<group>"; };
+		D10000000000000000000003 /* JournalChantier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JournalChantier.swift; sourceTree = "<group>"; };
+		D10000000000000000000004 /* Deficience.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Deficience.swift; sourceTree = "<group>"; };
+		D10000000000000000000005 /* MeteoSaisie.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeteoSaisie.swift; sourceTree = "<group>"; };
+		D10000000000000000000006 /* JourChantier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JourChantier.swift; sourceTree = "<group>"; };
 		A30000000000000000000002 /* ChantierRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChantierRepository.swift; sourceTree = "<group>"; };
-		A30000000000000000000003 /* ProjetsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProjetsView.swift; sourceTree = "<group>"; };
-		A30000000000000000000004 /* ApercuProjetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ApercuProjetView.swift; sourceTree = "<group>"; };
-		A30000000000000000000005 /* ChantierServices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChantierServices.swift; sourceTree = "<group>"; };
-		A30000000000000000000006 /* PositionPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PositionPicker.swift; sourceTree = "<group>"; };
-		A30000000000000000000007 /* JournalProjetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JournalProjetView.swift; sourceTree = "<group>"; };
-		A30000000000000000000008 /* DeficiencesProjetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeficiencesProjetView.swift; sourceTree = "<group>"; };
-		A30000000000000000000009 /* ProjetSectionsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProjetSectionsView.swift; sourceTree = "<group>"; };
+		A10000000000000000000011 /* JournalDeChantierApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JournalDeChantierApp.swift; sourceTree = "<group>"; };
+		D10000000000000000000009 /* DependancesChantier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DependancesChantier.swift; sourceTree = "<group>"; };
 		A3000000000000000000000A /* DonneesDemo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DonneesDemo.swift; sourceTree = "<group>"; };
+		D1000000000000000000000B /* FichiersChantier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FichiersChantier.swift; sourceTree = "<group>"; };
+		A30000000000000000000005 /* OpenMeteoService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenMeteoService.swift; sourceTree = "<group>"; };
+		D1000000000000000000000D /* RapportPDFService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RapportPDFService.swift; sourceTree = "<group>"; };
+		D1000000000000000000000E /* ServiceLocalisation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServiceLocalisation.swift; sourceTree = "<group>"; };
+		A30000000000000000000006 /* PositionPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PositionPicker.swift; sourceTree = "<group>"; };
+		A30000000000000000000003 /* ProjetsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProjetsView.swift; sourceTree = "<group>"; };
+		D10000000000000000000011 /* FormulaireProjet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FormulaireProjet.swift; sourceTree = "<group>"; };
+		D10000000000000000000012 /* EntreprisesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EntreprisesView.swift; sourceTree = "<group>"; };
+		A30000000000000000000008 /* DeficiencesProjetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeficiencesProjetView.swift; sourceTree = "<group>"; };
+		D10000000000000000000014 /* FormulaireDeficience.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FormulaireDeficience.swift; sourceTree = "<group>"; };
+		D10000000000000000000015 /* JournalViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JournalViewModel.swift; sourceTree = "<group>"; };
+		A30000000000000000000007 /* JournalProjetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JournalProjetView.swift; sourceTree = "<group>"; };
+		D10000000000000000000017 /* SignatureJournalView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignatureJournalView.swift; sourceTree = "<group>"; };
+		A30000000000000000000009 /* ProjetSectionsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProjetSectionsView.swift; sourceTree = "<group>"; };
+		D10000000000000000000019 /* TableauProjetViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TableauProjetViewModel.swift; sourceTree = "<group>"; };
+		D1000000000000000000001A /* TableauProjetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TableauProjetView.swift; sourceTree = "<group>"; };
+		A30000000000000000000004 /* ApercuProjetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ApercuProjetView.swift; sourceTree = "<group>"; };
+		D1000000000000000000001C /* RapportsProjetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RapportsProjetView.swift; sourceTree = "<group>"; };
+		D1000000000000000000001D /* TableauProjetViewModel+Rapports.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TableauProjetViewModel+Rapports.swift"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -48,10 +84,24 @@
 
 /* Begin PBXGroup section */
 		A10000000000000000000041 = {isa = PBXGroup; children = (A10000000000000000000042 /* JournalDeChantier */, A10000000000000000000043 /* JournalDeChantierTests */, A10000000000000000000044 /* JournalDeChantierUITests */, A10000000000000000000045 /* Products */); sourceTree = "<group>"; };
-		A10000000000000000000042 /* JournalDeChantier */ = {isa = PBXGroup; children = (A10000000000000000000011, A30000000000000000000001, A30000000000000000000002, A30000000000000000000003, A30000000000000000000004, A30000000000000000000005, A30000000000000000000006, A30000000000000000000007, A30000000000000000000008, A30000000000000000000009, A3000000000000000000000A); path = JournalDeChantier; sourceTree = "<group>"; };
+		A10000000000000000000042 /* JournalDeChantier */ = {isa = PBXGroup; children = (D30000000000000000000001 /* App */, D30000000000000000000002 /* Models */, D30000000000000000000003 /* Domain */, D30000000000000000000004 /* Repositories */, D30000000000000000000005 /* Services */, D30000000000000000000006 /* Features */, D3000000000000000000000D /* Components */, D3000000000000000000000E /* Debug */); path = JournalDeChantier; sourceTree = "<group>"; };
 		A10000000000000000000043 /* JournalDeChantierTests */ = {isa = PBXGroup; children = (A10000000000000000000015); path = JournalDeChantierTests; sourceTree = "<group>"; };
 		A10000000000000000000044 /* JournalDeChantierUITests */ = {isa = PBXGroup; children = (A10000000000000000000016); path = JournalDeChantierUITests; sourceTree = "<group>"; };
 		A10000000000000000000045 /* Products */ = {isa = PBXGroup; children = (A10000000000000000000021, A10000000000000000000022, A10000000000000000000023); name = Products; sourceTree = "<group>"; };
+		D30000000000000000000001 /* App */ = {isa = PBXGroup; children = (A10000000000000000000011 /* JournalDeChantierApp.swift */, D10000000000000000000009 /* DependancesChantier.swift */); path = App; sourceTree = "<group>"; };
+		D30000000000000000000002 /* Models */ = {isa = PBXGroup; children = (A30000000000000000000001 /* Projet.swift */, D10000000000000000000002 /* Entreprise.swift */, D10000000000000000000003 /* JournalChantier.swift */, D10000000000000000000004 /* Deficience.swift */); path = Models; sourceTree = "<group>"; };
+		D30000000000000000000003 /* Domain */ = {isa = PBXGroup; children = (D10000000000000000000005 /* MeteoSaisie.swift */, D10000000000000000000006 /* JourChantier.swift */); path = Domain; sourceTree = "<group>"; };
+		D30000000000000000000004 /* Repositories */ = {isa = PBXGroup; children = (A30000000000000000000002 /* ChantierRepository.swift */); path = Repositories; sourceTree = "<group>"; };
+		D30000000000000000000005 /* Services */ = {isa = PBXGroup; children = (D1000000000000000000000B /* FichiersChantier.swift */, A30000000000000000000005 /* OpenMeteoService.swift */, D1000000000000000000000D /* RapportPDFService.swift */, D1000000000000000000000E /* ServiceLocalisation.swift */); path = Services; sourceTree = "<group>"; };
+		D30000000000000000000006 /* Features */ = {isa = PBXGroup; children = (D30000000000000000000007 /* Projets */, D30000000000000000000008 /* Entreprises */, D30000000000000000000009 /* Journal */, D3000000000000000000000A /* Deficiences */, D3000000000000000000000B /* TableauDeBord */, D3000000000000000000000C /* Rapports */); path = Features; sourceTree = "<group>"; };
+		D30000000000000000000007 /* Projets */ = {isa = PBXGroup; children = (A30000000000000000000003 /* ProjetsView.swift */, D10000000000000000000011 /* FormulaireProjet.swift */, A30000000000000000000009 /* ProjetSectionsView.swift */); path = Projets; sourceTree = "<group>"; };
+		D30000000000000000000008 /* Entreprises */ = {isa = PBXGroup; children = (D10000000000000000000012 /* EntreprisesView.swift */); path = Entreprises; sourceTree = "<group>"; };
+		D30000000000000000000009 /* Journal */ = {isa = PBXGroup; children = (D10000000000000000000015 /* JournalViewModel.swift */, A30000000000000000000007 /* JournalProjetView.swift */, D10000000000000000000017 /* SignatureJournalView.swift */); path = Journal; sourceTree = "<group>"; };
+		D3000000000000000000000A /* Deficiences */ = {isa = PBXGroup; children = (A30000000000000000000008 /* DeficiencesProjetView.swift */, D10000000000000000000014 /* FormulaireDeficience.swift */); path = Deficiences; sourceTree = "<group>"; };
+		D3000000000000000000000B /* TableauDeBord */ = {isa = PBXGroup; children = (D10000000000000000000019 /* TableauProjetViewModel.swift */, D1000000000000000000001A /* TableauProjetView.swift */, A30000000000000000000004 /* ApercuProjetView.swift */); path = TableauDeBord; sourceTree = "<group>"; };
+		D3000000000000000000000C /* Rapports */ = {isa = PBXGroup; children = (D1000000000000000000001C /* RapportsProjetView.swift */, D1000000000000000000001D /* TableauProjetViewModel+Rapports.swift */); path = Rapports; sourceTree = "<group>"; };
+		D3000000000000000000000D /* Components */ = {isa = PBXGroup; children = (A30000000000000000000006 /* PositionPicker.swift */); path = Components; sourceTree = "<group>"; };
+		D3000000000000000000000E /* Debug */ = {isa = PBXGroup; children = (A3000000000000000000000A /* DonneesDemo.swift */); path = Debug; sourceTree = "<group>"; };
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -65,7 +115,7 @@
 /* End PBXProject section */
 
 /* Begin PBXSourcesBuildPhase section */
-		A10000000000000000000071 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000001, A20000000000000000000001, A20000000000000000000002, A20000000000000000000003, A20000000000000000000004, A20000000000000000000005, A20000000000000000000006, A20000000000000000000007, A20000000000000000000008, A20000000000000000000009, A2000000000000000000000A); runOnlyForDeploymentPostprocessing = 0; };
+		A10000000000000000000071 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A20000000000000000000001 /* Projet.swift in Sources */, D20000000000000000000002 /* Entreprise.swift in Sources */, D20000000000000000000003 /* JournalChantier.swift in Sources */, D20000000000000000000004 /* Deficience.swift in Sources */, D20000000000000000000005 /* MeteoSaisie.swift in Sources */, D20000000000000000000006 /* JourChantier.swift in Sources */, A20000000000000000000002 /* ChantierRepository.swift in Sources */, A10000000000000000000001 /* JournalDeChantierApp.swift in Sources */, D20000000000000000000009 /* DependancesChantier.swift in Sources */, A2000000000000000000000A /* DonneesDemo.swift in Sources */, D2000000000000000000000B /* FichiersChantier.swift in Sources */, A20000000000000000000005 /* OpenMeteoService.swift in Sources */, D2000000000000000000000D /* RapportPDFService.swift in Sources */, D2000000000000000000000E /* ServiceLocalisation.swift in Sources */, A20000000000000000000006 /* PositionPicker.swift in Sources */, A20000000000000000000003 /* ProjetsView.swift in Sources */, D20000000000000000000011 /* FormulaireProjet.swift in Sources */, D20000000000000000000012 /* EntreprisesView.swift in Sources */, A20000000000000000000008 /* DeficiencesProjetView.swift in Sources */, D20000000000000000000014 /* FormulaireDeficience.swift in Sources */, D20000000000000000000015 /* JournalViewModel.swift in Sources */, A20000000000000000000007 /* JournalProjetView.swift in Sources */, D20000000000000000000017 /* SignatureJournalView.swift in Sources */, A20000000000000000000009 /* ProjetSectionsView.swift in Sources */, D20000000000000000000019 /* TableauProjetViewModel.swift in Sources */, D2000000000000000000001A /* TableauProjetView.swift in Sources */, A20000000000000000000004 /* ApercuProjetView.swift in Sources */, D2000000000000000000001C /* RapportsProjetView.swift in Sources */, D2000000000000000000001D /* TableauProjetViewModel+Rapports.swift in Sources */); runOnlyForDeploymentPostprocessing = 0; };
 		A10000000000000000000072 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000005); runOnlyForDeploymentPostprocessing = 0; };
 		A10000000000000000000073 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000006); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXSourcesBuildPhase section */

@@ -1,55 +1,6 @@
 import CoreLocation
 import MapKit
-import Observation
 import SwiftUI
-
-@MainActor
-@Observable
-final class ServiceLocalisation: NSObject, CLLocationManagerDelegate {
-    private let gestionnaire = CLLocationManager()
-    private(set) var position: PositionChantier?
-    private(set) var message: String?
-    private(set) var rechercheEnCours = false
-
-    override init() {
-        super.init()
-        gestionnaire.delegate = self
-        gestionnaire.desiredAccuracy = kCLLocationAccuracyNearestTenMeters
-    }
-
-    func actualiser() {
-        message = nil
-        rechercheEnCours = true
-        switch gestionnaire.authorizationStatus {
-        case .notDetermined:
-            gestionnaire.requestWhenInUseAuthorization()
-        case .authorizedAlways, .authorizedWhenInUse:
-            gestionnaire.requestLocation()
-        case .restricted, .denied:
-            rechercheEnCours = false
-            message = "La localisation est indisponible. Vous pouvez placer le repère sur la carte."
-        @unknown default:
-            rechercheEnCours = false
-            message = "Autorisation de localisation inconnue."
-        }
-    }
-
-    func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
-        guard rechercheEnCours, manager.authorizationStatus != .notDetermined else { return }
-        actualiser()
-    }
-
-    func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
-        rechercheEnCours = false
-        guard let coordonnees = locations.last?.coordinate else { return }
-        position = PositionChantier(latitude: coordonnees.latitude, longitude: coordonnees.longitude)
-    }
-
-    func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
-        rechercheEnCours = false
-        message = "Position introuvable. Vous pouvez réessayer ou placer le repère sur la carte."
-    }
-}
 
 struct PositionPicker: View {
     @Binding var position: PositionChantier?
@@ -152,16 +103,5 @@ struct LibellePositionChantier: View {
                     // Le repère et les coordonnées restent utilisables hors ligne.
                 }
             }
-    }
-}
-
-extension ServiceLocalisation {
-    static func adresse(pour position: PositionChantier) async throws -> String? {
-        let point = CLLocation(latitude: position.latitude, longitude: position.longitude)
-        guard let repere = try await CLGeocoder().reverseGeocodeLocation(point).first else { return nil }
-        let rue = [repere.subThoroughfare, repere.thoroughfare].compactMap { $0 }.joined(separator: " ")
-        let lieu = rue.isEmpty ? (repere.areasOfInterest?.first ?? repere.subLocality) : rue
-        let parties = [lieu, repere.locality, repere.administrativeArea].compactMap { $0 }.filter { !$0.isEmpty }
-        return parties.isEmpty ? nil : parties.joined(separator: ", ")
     }
 }

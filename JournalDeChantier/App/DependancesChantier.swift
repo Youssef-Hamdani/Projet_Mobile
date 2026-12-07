@@ -1,40 +1,5 @@
+import Foundation
 import SwiftData
-import SwiftUI
-
-@main
-@MainActor
-struct JournalDeChantierApp: App {
-    private let resultat: Result<DependancesChantier, Error>
-
-    init() {
-        resultat = Result { try DependancesChantier() }
-    }
-
-    var body: some Scene {
-        WindowGroup {
-            switch resultat {
-            case .success(let dependances):
-                ProjetsView(
-                    projets: dependances.repository,
-                    entreprises: dependances.repository,
-                    section: dependances.sectionInitiale,
-                    projetID: dependances.projetInitial
-                ) { projet, section, modification in
-                    AnyView(ProjetSectionsView(projet: projet, section: section, modification: modification, dependances: dependances))
-                }
-                .environment(\.locale, Locale(identifier: "fr_CA"))
-                .task {
-                    #if DEBUG
-                    dependances.exporterDemoSiDemande()
-                    #endif
-                }
-            case .failure(let erreur):
-                ContentUnavailableView("Stockage indisponible", systemImage: "externaldrive.badge.exclamationmark",
-                                       description: Text(erreur.localizedDescription))
-            }
-        }
-    }
-}
 
 @MainActor
 final class DependancesChantier {
@@ -87,6 +52,7 @@ final class DependancesChantier {
         let configuration = ModelConfiguration(schema: schema, url: dossier.appendingPathComponent("chantier.store"))
         container = try ModelContainer(for: schema, configurations: [configuration])
         let contexte = container.mainContext
+        // Le dépôt choisit quand sauvegarder les mutations qui forment une même opération.
         contexte.autosaveEnabled = false
         repository = SwiftDataChantierRepository(context: contexte, fichiers: fichiers)
         #if DEBUG

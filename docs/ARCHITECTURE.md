@@ -4,24 +4,31 @@ La conception soumise retient SwiftUI, des ViewModels `@Observable`, des reposit
 
 ```mermaid
 flowchart LR
-    App["JournalDeChantierApp / DependancesChantier"]
-    U["ProjetsView et écrans SwiftUI"]
-    VM["JournalViewModel et TableauProjetViewModel"]
-    R["SwiftDataChantierRepository"]
-    C["ModelContext"]
-    S["OpenMeteoService, FichiersChantier, services iOS"]
+    App["App<br/>JournalDeChantierApp / DependancesChantier"]
+    U["Features<br/>Projets, Entreprises, Journal, Déficiences,<br/>Tableau de bord et Rapports"]
+    VM["Features/Journal et Features/TableauDeBord<br/>JournalViewModel et TableauProjetViewModel"]
+    R["Repositories<br/>Contrats et SwiftDataChantierRepository"]
+    C["SwiftData<br/>ModelContext et entités de Models"]
+    S["Services<br/>OpenMeteoService, FichiersChantier,<br/>ServiceLocalisation et RapportPDFService"]
+    D["Domain<br/>JourChantier et MeteoSaisie"]
+    P["Components<br/>PositionPicker"]
     App --> U
     App --> R
     App --> S
     U --> VM
     U --> R
+    U --> P
+    P --> S
     VM --> R
     VM --> S
+    VM --> D
     R --> C
     R --> S
 ```
 
 Les formulaires courts de projet et d’entreprise conservent leurs champs avec `@State` et appellent directement le contrat du dépôt au moment de l’enregistrement. Le dépôt porte leurs validations. `JournalViewModel` possède l’état de chargement et préserve les modifications pendant un appel réseau.
+
+La [carte du code](../CODEBASE_MAP.md) suit l’organisation des dossiers dans le navigateur Xcode. Le rendu PDF vit dans `Services`. L’assemblage des blocs du rapport vit dans l’extension `TableauProjetViewModel+Rapports.swift`, sous `Features/Rapports`.
 
 ## Projets et entreprises
 

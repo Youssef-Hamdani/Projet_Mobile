@@ -36,6 +36,6 @@ En Debug, `--preview apercu`, `--preview journal` et `--preview deficiences` ouv
 
 ## Documentation et suivi
 
-[Conception finale en PDF](docs/CONCEPTION.pdf) · [Exigences et preuves](docs/REQUIREMENTS.md) · [Architecture](docs/ARCHITECTURE.md) · [Guide d’entrevue](docs/ORAL_GUIDE.md) · [Écarts](docs/ECARTS.md) · [Journal IA](docs/ai-journal/)
+[Carte du code](CODEBASE_MAP.md) · [Conception finale en PDF](docs/CONCEPTION.pdf) · [Exigences et preuves](docs/REQUIREMENTS.md) · [Architecture](docs/ARCHITECTURE.md) · [Guide d’entrevue](docs/ORAL_GUIDE.md) · [Écarts](docs/ECARTS.md) · [Journal IA](docs/ai-journal/)
 
 [GitHub Projects](https://github.com/users/Youssef-Hamdani/projects/1) sert au suivi actif. La migration GitLab et l’accès de l’enseignant ont été différés par l’auteur.
