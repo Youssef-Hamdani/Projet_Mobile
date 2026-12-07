@@ -1,7 +1,9 @@
 import SwiftUI
 
 struct JournalProjetView: View {
-    fileprivate enum Champ: Hashable { case temperature, precipitations, conditions, travaux }
+    fileprivate enum Champ: Hashable {
+        case temperature, precipitations, conditions, travaux
+    }
 
     let modele: JournalViewModel
     let actif: Bool
@@ -10,11 +12,16 @@ struct JournalProjetView: View {
     @FocusState private var champActif: Champ?
 
     var body: some View {
+        // Les champs modifient le brouillon du ViewModel observable par des liaisons SwiftUI.
         @Bindable var modele = modele
         Form {
             Section {
-                DatePicker("Jour du journal", selection: Binding(get: { modele.date }, set: demanderDate), displayedComponents: .date)
-                    .accessibilityIdentifier("journalDateField")
+                DatePicker(
+                    "Jour du journal",
+                    selection: Binding(get: { modele.date }, set: demanderDate),
+                    displayedComponents: .date
+                )
+                .accessibilityIdentifier("journalDateField")
                 if modele.verrouille {
                     Label("Signé et verrouillé", systemImage: "lock.fill")
                         .foregroundStyle(.green)
@@ -28,26 +35,38 @@ struct JournalProjetView: View {
                 Section("Effectifs par entreprise") {
                     ForEach(modele.presences, id: \.entrepriseID) { presence in
                         HStack {
-                            Text(modele.entreprises.first { $0.id == presence.entrepriseID }?.nom ?? "Entreprise")
+                            Text(
+                                modele.entreprises.first { $0.id == presence.entrepriseID }?.nom
+                                    ?? "Entreprise"
+                            )
                             Spacer()
-                            Text("\(presence.effectif)").monospacedDigit()
+                            Text("\(presence.effectif)")
+                                .monospacedDigit()
                             if !modele.verrouille {
-                                Button("Retirer", systemImage: "xmark.circle") { modele.retirerPresence(presence.entrepriseID) }
-                                    .labelStyle(.iconOnly)
-                                    .buttonStyle(.borderless)
+                                Button("Retirer", systemImage: "xmark.circle") {
+                                    modele.retirerPresence(presence.entrepriseID)
+                                }
+                                .labelStyle(.iconOnly)
+                                .buttonStyle(.borderless)
                             }
                         }
                     }
                     if !modele.verrouille {
                         Picker("Entreprise", selection: $modele.entrepriseID) {
-                            Text("Choisir").tag(UUID?.none)
-                            ForEach(modele.entreprises, id: \.id) { Text($0.nom).tag(Optional($0.id)) }
+                            Text("Choisir")
+                                .tag(UUID?.none)
+                            ForEach(modele.entreprises, id: \.id) {
+                                Text($0.nom)
+                                    .tag(Optional($0.id))
+                            }
                         }
                         .accessibilityIdentifier("attendanceCompanyPicker")
                         Stepper("Effectif : \(modele.effectif)", value: $modele.effectif, in: 0...9_999)
-                        Button("Ajouter ou modifier l’effectif") { modele.ajouterPresence() }
-                            .disabled(modele.entrepriseID == nil)
-                            .accessibilityIdentifier("addAttendanceButton")
+                        Button("Ajouter ou modifier l’effectif") {
+                            modele.ajouterPresence()
+                        }
+                        .disabled(modele.entrepriseID == nil)
+                        .accessibilityIdentifier("addAttendanceButton")
                     }
                 }
                 Section("Travaux réalisés") {
@@ -59,10 +78,15 @@ struct JournalProjetView: View {
             }
             .disabled(modele.verrouille || !modele.charge)
             if let erreur = modele.erreur {
-                Section { Text(erreur).foregroundStyle(.red) }
+                Section {
+                    Text(erreur)
+                        .foregroundStyle(.red)
+                }
             }
             if let confirmation = modele.confirmation {
-                Section { Label(confirmation, systemImage: "checkmark.circle") }
+                Section {
+                    Label(confirmation, systemImage: "checkmark.circle")
+                }
             }
             if !modele.verrouille && modele.charge {
                 Section {
@@ -87,12 +111,16 @@ struct JournalProjetView: View {
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
-                Button("Terminé") { champActif = nil }
+                Button("Terminé") {
+                    champActif = nil
+                }
             }
         }
         .environment(\.timeZone, TimeZone(identifier: modele.projet.timeZoneIdentifier) ?? .gmt)
         .task(id: actif ? modele.jour : nil) {
-            if actif { await modele.charger() }
+            if actif {
+                await modele.charger()
+            }
         }
         .sheet(isPresented: $signatureOuverte) {
             SignatureJournalView(modele: modele)
@@ -109,11 +137,19 @@ private struct MeteoJournalView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             if !modele.conditions.isEmpty {
-                Text(modele.conditions).font(.subheadline).foregroundStyle(.secondary)
+                Text(modele.conditions)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
             }
             ViewThatFits(in: .horizontal) {
-                HStack(alignment: .firstTextBaseline, spacing: 18) { temperature; precipitations }
-                VStack(alignment: .leading, spacing: 4) { temperature; precipitations }
+                HStack(alignment: .firstTextBaseline, spacing: 18) {
+                    temperature
+                    precipitations
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    temperature
+                    precipitations
+                }
             }
             .accessibilityElement(children: .combine)
         }
@@ -150,7 +186,11 @@ private struct MeteoJournalView: View {
                         Task { await modele.recupererMeteo() }
                     }
                 }
-                .confirmationDialog("Remplacer la météo saisie ?", isPresented: $confirmerMeteo, titleVisibility: .visible) {
+                .confirmationDialog(
+                    "Remplacer la météo saisie ?",
+                    isPresented: $confirmerMeteo,
+                    titleVisibility: .visible
+                ) {
                     Button("Remplacer par la météo automatique") {
                         Task { await modele.recupererMeteo(remplacerManuelle: true) }
                     }
@@ -166,14 +206,23 @@ private struct MeteoJournalView: View {
         Text(modele.temperature.isEmpty ? "— °C" : "\(modele.temperature) °C")
             .font(.largeTitle.weight(.semibold))
             .monospacedDigit()
-            .accessibilityLabel(modele.temperature.isEmpty ? "Température non renseignée" : "Température : \(modele.temperature) degrés Celsius")
+            .accessibilityLabel(
+                modele.temperature.isEmpty
+                    ? "Température non renseignée" : "Température : \(modele.temperature) degrés Celsius"
+            )
     }
 
     private var precipitations: some View {
-        Label(modele.precipitations.isEmpty ? "Pluie : —" : "\(modele.precipitations) mm", systemImage: "drop")
-            .font(.subheadline)
-            .foregroundStyle(.secondary)
-            .accessibilityLabel(modele.precipitations.isEmpty ? "Précipitations non renseignées" : "Précipitations : \(modele.precipitations) millimètres")
+        Label(
+            modele.precipitations.isEmpty ? "Pluie : —" : "\(modele.precipitations) mm",
+            systemImage: "drop"
+        )
+        .font(.subheadline)
+        .foregroundStyle(.secondary)
+        .accessibilityLabel(
+            modele.precipitations.isEmpty
+                ? "Précipitations non renseignées" : "Précipitations : \(modele.precipitations) millimètres"
+        )
     }
 }
 
@@ -185,11 +234,16 @@ private struct ActualisationMeteoView: View {
     @Environment(\.accessibilityReduceMotion) private var mouvementReduit
 
     private var message: String {
-        if enCours && afficherProgression { return "Recherche en cours…" }
+        if enCours && afficherProgression {
+            return "Recherche en cours…"
+        }
         switch etat {
-        case .repos: return "Source Open-Meteo"
-        case .actualisee: return "Météo actualisée"
-        case .indisponible: return "Météo indisponible. Saisie manuelle possible."
+        case .repos:
+            return "Source Open-Meteo"
+        case .actualisee:
+            return "Météo actualisée"
+        case .indisponible:
+            return "Météo indisponible. Saisie manuelle possible."
         }
     }
 
@@ -209,7 +263,10 @@ private struct ActualisationMeteoView: View {
                 ZStack {
                     Image(systemName: etat == .actualisee ? "checkmark.circle" : "arrow.clockwise")
                         .opacity(enCours && afficherProgression ? 0 : 1)
-                    if enCours && afficherProgression { ProgressView().controlSize(.small) }
+                    if enCours && afficherProgression {
+                        ProgressView()
+                            .controlSize(.small)
+                    }
                 }
                 .frame(width: 22, height: 22)
                 .accessibilityHidden(true)
@@ -221,9 +278,13 @@ private struct ActualisationMeteoView: View {
         .accessibilityIdentifier("refreshWeatherButton")
         .task(id: enCours) {
             afficherProgression = false
-            guard enCours else { return }
+            guard enCours else {
+                return
+            }
             try? await Task.sleep(for: .milliseconds(250))
-            if !Task.isCancelled { afficherProgression = true }
+            if !Task.isCancelled {
+                afficherProgression = true
+            }
         }
     }
 }

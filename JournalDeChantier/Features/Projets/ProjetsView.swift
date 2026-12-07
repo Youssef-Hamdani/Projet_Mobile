@@ -1,6 +1,8 @@
 import SwiftUI
 
-enum SectionProjet: Hashable { case apercu, journal, deficiences }
+enum SectionProjet: Hashable {
+    case apercu, journal, deficiences
+}
 
 struct ProjetsView: View {
     let projets: any ProjetRepository
@@ -19,17 +21,27 @@ struct ProjetsView: View {
         NavigationStack {
             Group {
                 if liste.isEmpty {
-                    ContentUnavailableView("Aucun projet", systemImage: "building.2", description: Text("Ajoutez un projet pour commencer."))
+                    ContentUnavailableView(
+                        "Aucun projet",
+                        systemImage: "building.2",
+                        description: Text("Ajoutez un projet pour commencer.")
+                    )
                 } else {
                     List(liste, id: \.id) { projet in
                         NavigationLink(value: projet.id) {
                             VStack(alignment: .leading, spacing: 5) {
-                                Text(projet.nom).font(.headline)
-                                Text("\(projet.numero) · \(projet.client)").font(.subheadline).foregroundStyle(.secondary)
+                                Text(projet.nom)
+                                    .font(.headline)
+                                Text("\(projet.numero) · \(projet.client)")
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
                                 if !projet.adresse.isEmpty {
-                                    Label(projet.adresse, systemImage: "mappin.and.ellipse").font(.caption).foregroundStyle(.secondary)
+                                    Label(projet.adresse, systemImage: "mappin.and.ellipse")
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
                                 }
-                            }.padding(.vertical, 5)
+                            }
+                            .padding(.vertical, 5)
                         }
                     }
                 }
@@ -37,23 +49,61 @@ struct ProjetsView: View {
             .navigationTitle("Projets")
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button("Entreprises", systemImage: "person.2") { gestionEntreprises = true }.accessibilityIdentifier("companiesButton")
+                    Button("Entreprises", systemImage: "person.2") {
+                        gestionEntreprises = true
+                    }
+                    .accessibilityIdentifier("companiesButton")
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Ajouter un projet", systemImage: "plus") { creation = true }.accessibilityIdentifier("addProjectButton")
+                    Button("Ajouter un projet", systemImage: "plus") {
+                        creation = true
+                    }
+                    .accessibilityIdentifier("addProjectButton")
                 }
             }
             .navigationDestination(for: UUID.self) { id in
-                ProjetDestination(id: id, section: section, repository: projets, detail: detail, rafraichir: charger)
+                ProjetDestination(
+                    id: id,
+                    section: section,
+                    repository: projets,
+                    detail: detail,
+                    rafraichir: charger
+                )
             }
             .navigationDestination(item: $selection) { id in
-                ProjetDestination(id: id, section: section, repository: projets, detail: detail, rafraichir: charger)
+                ProjetDestination(
+                    id: id,
+                    section: section,
+                    repository: projets,
+                    detail: detail,
+                    rafraichir: charger
+                )
             }
-            .sheet(isPresented: $creation) { FormulaireProjet(repository: projets, projet: nil) { _ in charger() } }
-            .sheet(isPresented: $gestionEntreprises) { EntreprisesView(repository: entreprises) }
-            .alert("Une erreur est survenue", isPresented: Binding(get: { erreur != nil }, set: { if !$0 { erreur = nil } })) {
-                Button("OK", role: .cancel) { erreur = nil }
-            } message: { Text(erreur ?? "") }
+            .sheet(isPresented: $creation) {
+                FormulaireProjet(repository: projets, projet: nil) { _ in
+                    charger()
+                }
+            }
+            .sheet(isPresented: $gestionEntreprises) {
+                EntreprisesView(repository: entreprises)
+            }
+            .alert(
+                "Une erreur est survenue",
+                isPresented: Binding(
+                    get: { erreur != nil },
+                    set: {
+                        if !$0 {
+                            erreur = nil
+                        }
+                    }
+                )
+            ) {
+                Button("OK", role: .cancel) {
+                    erreur = nil
+                }
+            } message: {
+                Text(erreur ?? "")
+            }
             .onAppear {
                 charger()
                 if !selectionInitialisee {
@@ -66,7 +116,11 @@ struct ProjetsView: View {
     }
 
     private func charger() {
-        do { liste = try projets.listerProjets() } catch { erreur = error.localizedDescription }
+        do {
+            liste = try projets.listerProjets()
+        } catch {
+            erreur = error.localizedDescription
+        }
     }
 }
 
@@ -87,16 +141,39 @@ private struct ProjetDestination: View {
                     .navigationTitle(projet.nom)
                     .navigationBarTitleDisplayMode(.inline)
                     .sheet(isPresented: $modification) {
-                        FormulaireProjet(repository: repository, projet: projet) { _ in charger(); rafraichir() }
+                        FormulaireProjet(repository: repository, projet: projet) { _ in
+                            charger()
+                            rafraichir()
+                        }
                     }
             } else {
                 ContentUnavailableView("Projet introuvable", systemImage: "building.2")
             }
         }
         .onAppear(perform: charger)
-        .alert("Une erreur est survenue", isPresented: Binding(get: { erreur != nil }, set: { if !$0 { erreur = nil } })) {
-            Button("OK", role: .cancel) { erreur = nil }
-        } message: { Text(erreur ?? "") }
+        .alert(
+            "Une erreur est survenue",
+            isPresented: Binding(
+                get: { erreur != nil },
+                set: {
+                    if !$0 {
+                        erreur = nil
+                    }
+                }
+            )
+        ) {
+            Button("OK", role: .cancel) {
+                erreur = nil
+            }
+        } message: {
+            Text(erreur ?? "")
+        }
     }
-    private func charger() { do { projet = try repository.projet(id: id) } catch { erreur = error.localizedDescription } }
+    private func charger() {
+        do {
+            projet = try repository.projet(id: id)
+        } catch {
+            erreur = error.localizedDescription
+        }
+    }
 }

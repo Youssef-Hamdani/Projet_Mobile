@@ -7,19 +7,24 @@ struct RapportsProjetView: View {
 
         var titre: String {
             switch self {
-            case .journal: "Préparer le journal PDF"
-            case .deficiences: "Préparer les déficiences en PDF"
+            case .journal:
+                "Préparer le journal PDF"
+            case .deficiences:
+                "Préparer les déficiences en PDF"
             }
         }
 
         var confirmation: String {
             switch self {
-            case .journal: "Journal PDF prêt"
-            case .deficiences: "Rapport des déficiences prêt"
+            case .journal:
+                "Journal PDF prêt"
+            case .deficiences:
+                "Rapport des déficiences prêt"
             }
         }
     }
 
+    // Le sélecteur écrit l’identifiant du journal dans le ViewModel utilisé pour produire le PDF.
     @Bindable var modele: TableauProjetViewModel
     let preparer: (Bool) -> Void
     @Environment(\.dismiss) private var fermer
@@ -32,9 +37,13 @@ struct RapportsProjetView: View {
             Form {
                 Section {
                     Picker("Journal", selection: $modele.journalID) {
-                        if modele.listeJournaux.isEmpty { Text("Aucun").tag(UUID?.none) }
+                        if modele.listeJournaux.isEmpty {
+                            Text("Aucun")
+                                .tag(UUID?.none)
+                        }
                         ForEach(modele.listeJournaux, id: \.id) { journal in
-                            Text(journal.jour).tag(Optional(journal.id))
+                            Text(journal.jour)
+                                .tag(Optional(journal.id))
                         }
                     }
                     .disabled(preparation != nil)
@@ -56,13 +65,16 @@ struct RapportsProjetView: View {
                             .font(.headline)
                             .foregroundStyle(.green)
                             .accessibilityIdentifier("pdfReadyStatus")
-                        Button("Afficher le PDF", systemImage: "doc.text.magnifyingglass") { apercuPDF = url }
-                            .accessibilityIdentifier("openPDFButton")
+                        Button("Afficher le PDF", systemImage: "doc.text.magnifyingglass") {
+                            apercuPDF = url
+                        }
+                        .accessibilityIdentifier("openPDFButton")
                         ShareLink(item: url) { Label("Partager le PDF", systemImage: "square.and.arrow.up") }
                     }
                 } else if preparation == nil, let erreur = modele.erreur {
                     Section {
-                        Label(erreur, systemImage: "exclamationmark.circle").foregroundStyle(.red)
+                        Label(erreur, systemImage: "exclamationmark.circle")
+                            .foregroundStyle(.red)
                     }
                 }
             }
@@ -71,7 +83,11 @@ struct RapportsProjetView: View {
             .quickLookPreview($apercuPDF)
             .sensoryFeedback(.success, trigger: modele.urlRapport) { _, url in url != nil }
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Fermer") { fermer() } }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Fermer") {
+                        fermer()
+                    }
+                }
             }
             .onChange(of: modele.journalID) {
                 if rapportPret == .journal {
@@ -80,10 +96,14 @@ struct RapportsProjetView: View {
                 }
             }
             .task(id: preparation) {
-                guard let rapport = preparation else { return }
+                guard let rapport = preparation else {
+                    return
+                }
                 // Laisser SwiftUI afficher la progression avant le rendu UIKit synchrone.
                 try? await Task.sleep(for: .milliseconds(60))
-                guard !Task.isCancelled else { return }
+                guard !Task.isCancelled else {
+                    return
+                }
                 preparer(rapport == .journal)
                 rapportPret = modele.urlRapport == nil ? nil : rapport
                 preparation = nil
@@ -99,7 +119,8 @@ struct RapportsProjetView: View {
         } label: {
             HStack {
                 if preparation == rapport {
-                    ProgressView().tint(rapport == .journal ? .white : .accentColor)
+                    ProgressView()
+                        .tint(rapport == .journal ? .white : .accentColor)
                     Text("Préparation du PDF…")
                 } else {
                     Label(rapport.titre, systemImage: symbole)

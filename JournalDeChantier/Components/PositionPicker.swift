@@ -3,6 +3,7 @@ import MapKit
 import SwiftUI
 
 struct PositionPicker: View {
+    // Le formulaire reçoit la position seulement à la confirmation. La carte garde sa sélection provisoire.
     @Binding var position: PositionChantier?
     @Environment(\.dismiss) private var fermer
     @State private var localisation = ServiceLocalisation()
@@ -19,7 +20,10 @@ struct PositionPicker: View {
                 }
                 .onTapGesture { point in
                     if let coordonnee = lecteur.convert(point, from: .local) {
-                        selection = PositionChantier(latitude: coordonnee.latitude, longitude: coordonnee.longitude)
+                        selection = PositionChantier(
+                            latitude: coordonnee.latitude,
+                            longitude: coordonnee.longitude
+                        )
                     }
                 }
                 .accessibilityIdentifier("projectLocationMap")
@@ -34,11 +38,15 @@ struct PositionPicker: View {
                         Text("Touchez la carte pour choisir un emplacement.")
                             .font(.footnote)
                     }
-                    Button("Utiliser ma position", systemImage: "location") { localisation.actualiser() }
-                        .disabled(localisation.rechercheEnCours)
-                        .accessibilityIdentifier("useGPSButton")
+                    Button("Utiliser ma position", systemImage: "location") {
+                        localisation.actualiser()
+                    }
+                    .disabled(localisation.rechercheEnCours)
+                    .accessibilityIdentifier("useGPSButton")
                     if let message = localisation.message {
-                        Text(message).font(.footnote).foregroundStyle(.secondary)
+                        Text(message)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
                     }
                 }
                 .frame(maxWidth: .infinity)
@@ -49,7 +57,9 @@ struct PositionPicker: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Annuler") { fermer() }
+                    Button("Annuler") {
+                        fermer()
+                    }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Choisir") {
@@ -78,10 +88,12 @@ struct PositionPicker: View {
     }
 
     private func centrer(sur position: PositionChantier) {
-        camera = .region(MKCoordinateRegion(
-            center: coordonnees(position),
-            span: MKCoordinateSpan(latitudeDelta: 0.025, longitudeDelta: 0.025)
-        ))
+        camera = .region(
+            MKCoordinateRegion(
+                center: coordonnees(position),
+                span: MKCoordinateSpan(latitudeDelta: 0.025, longitudeDelta: 0.025)
+            )
+        )
     }
 }
 
@@ -98,7 +110,9 @@ struct LibellePositionChantier: View {
                 do {
                     try await Task.sleep(for: .milliseconds(250))
                     let resultat = try await ServiceLocalisation.adresse(pour: position)
-                    if !Task.isCancelled { adresse = resultat }
+                    if !Task.isCancelled {
+                        adresse = resultat
+                    }
                 } catch {
                     // Le repère et les coordonnées restent utilisables hors ligne.
                 }

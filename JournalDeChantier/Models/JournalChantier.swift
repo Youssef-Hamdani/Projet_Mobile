@@ -32,14 +32,19 @@ struct JournalBrouillon {
         meteo = brouillon.meteo
     }
 
+    // La présence d’une référence de signature verrouille les écritures, même si le fichier devient illisible.
     func appliquer(_ brouillon: JournalBrouillon, autorisation: MutationChantier) throws {
-        guard signatureReference == nil else { throw ChantierErreur.journalSigne }
+        guard signatureReference == nil else {
+            throw ChantierErreur.journalSigne
+        }
         travaux = brouillon.travaux
         meteo = brouillon.meteo
     }
 
     func signer(reference: String, autorisation: MutationChantier) throws {
-        guard signatureReference == nil else { throw ChantierErreur.journalSigne }
+        guard signatureReference == nil else {
+            throw ChantierErreur.journalSigne
+        }
         signatureReference = reference
         signeLe = .now
     }

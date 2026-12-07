@@ -12,9 +12,28 @@ final class JournalViewModel {
     let fichiers: FichiersChantier
     private(set) var date: Date
     var travaux = ""
-    var temperature = "" { didSet { if oldValue != temperature { invaliderMeteo() } } }
-    var precipitations = "" { didSet { if oldValue != precipitations { invaliderMeteo() } } }
-    var conditions = "" { didSet { if oldValue != conditions { invaliderMeteo() } } }
+    // Une retouche rend caduque la suggestion météo calculée avec l’état précédent du formulaire.
+    var temperature = "" {
+        didSet {
+            if oldValue != temperature {
+                invaliderMeteo()
+            }
+        }
+    }
+    var precipitations = "" {
+        didSet {
+            if oldValue != precipitations {
+                invaliderMeteo()
+            }
+        }
+    }
+    var conditions = "" {
+        didSet {
+            if oldValue != conditions {
+                invaliderMeteo()
+            }
+        }
+    }
     var entrepriseID: UUID?
     var effectif = 1
     private(set) var entreprises: [Entreprise] = []
@@ -22,7 +41,9 @@ final class JournalViewModel {
     private(set) var journal: JournalChantier?
     private(set) var charge = false
     private(set) var rechercheMeteo = false
-    enum EtatMeteo { case repos, actualisee, indisponible }
+    enum EtatMeteo {
+        case repos, actualisee, indisponible
+    }
     private(set) var etatMeteo = EtatMeteo.repos
     private var rechercheID = UUID()
     private var meteoOriginale: MeteoSaisie?
@@ -31,12 +52,19 @@ final class JournalViewModel {
         var meteo: [String]
         let presences: [PresenceBrouillon]
     }
+    // Comparer à l’état chargé ou sauvegardé permet de reconnaître une saisie remise à sa valeur initiale.
     private var reference: EtatEdition?
     var erreur: String?
     var confirmation: String?
 
-    init(projet: Projet, journaux: any JournalRepository, entreprises: any EntrepriseRepository,
-         meteoService: any MeteoService, fichiers: FichiersChantier, date: Date) {
+    init(
+        projet: Projet,
+        journaux: any JournalRepository,
+        entreprises: any EntrepriseRepository,
+        meteoService: any MeteoService,
+        fichiers: FichiersChantier,
+        date: Date
+    ) {
         self.projet = projet
         self.journaux = journaux
         entreprisesRepository = entreprises
@@ -45,30 +73,53 @@ final class JournalViewModel {
         self.date = date
     }
 
-    var jour: String { JourChantier.cle(pour: date, fuseau: projet.timeZoneIdentifier) }
-    var verrouille: Bool { journal?.signatureReference != nil }
-    private var champsMeteo: [String] { [temperature, precipitations, conditions] }
-    private var edition: EtatEdition { EtatEdition(travaux: travaux, meteo: champsMeteo, presences: presences) }
-    var aDesModifications: Bool { charge && !verrouille && reference != edition }
+    var jour: String {
+        JourChantier.cle(pour: date, fuseau: projet.timeZoneIdentifier)
+    }
+    var verrouille: Bool {
+        journal?.signatureReference != nil
+    }
+    private var champsMeteo: [String] {
+        [temperature, precipitations, conditions]
+    }
+    private var edition: EtatEdition {
+        EtatEdition(travaux: travaux, meteo: champsMeteo, presences: presences)
+    }
+    var aDesModifications: Bool {
+        charge && !verrouille && reference != edition
+    }
     var meteoManuelleProtegee: Bool {
         let origine = meteoOriginale
-        return origine?.source == .manuelle || origine?.modifieeManuellement == true ||
-            [origine?.temperature.map { String($0) } ?? "",
-             origine?.precipitations.map { String($0) } ?? "", origine?.conditions ?? ""] != champsMeteo
+        if origine?.source == .manuelle || origine?.modifieeManuellement == true {
+            return true
+        }
+
+        let temperatureOriginale = origine?.temperature.map { String($0) } ?? ""
+        let precipitationsOriginales = origine?.precipitations.map { String($0) } ?? ""
+        let conditionsOriginales = origine?.conditions ?? ""
+        let champsOriginaux = [temperatureOriginale, precipitationsOriginales, conditionsOriginales]
+        return champsOriginaux != champsMeteo
     }
 
-    enum ChoixSortie { case enregistrer, abandonner, annuler }
+    enum ChoixSortie {
+        case enregistrer, abandonner, annuler
+    }
 
     func autoriserSortie(_ choix: ChoixSortie) -> Bool {
         switch choix {
-        case .enregistrer: return enregistrer()
-        case .abandonner: return true
-        case .annuler: return false
+        case .enregistrer:
+            return enregistrer()
+        case .abandonner:
+            return true
+        case .annuler:
+            return false
         }
     }
 
     func changerDate(_ nouvelleDate: Date) {
-        guard JourChantier.cle(pour: nouvelleDate, fuseau: projet.timeZoneIdentifier) != jour else { return }
+        guard JourChantier.cle(pour: nouvelleDate, fuseau: projet.timeZoneIdentifier) != jour else {
+            return
+        }
         quitterEdition()
         date = nouvelleDate
     }
@@ -95,8 +146,9 @@ final class JournalViewModel {
             journal = try journaux.journal(projetID: projet.id, jour: jour)
             travaux = journal?.travaux ?? ""
             if let journal {
-                presences = try journaux.listerPresences(journalID: journal.id).map {
-                    PresenceBrouillon(entrepriseID: $0.entrepriseID, effectif: $0.effectif)
+                let presencesEnregistrees = try journaux.listerPresences(journalID: journal.id)
+                presences = presencesEnregistrees.map { presence in
+                    PresenceBrouillon(entrepriseID: presence.entrepriseID, effectif: presence.effectif)
                 }
             } else {
                 presences = []
@@ -106,7 +158,9 @@ final class JournalViewModel {
             appliquer(journal?.meteo)
             reference = edition
             charge = true
-            if journal == nil { await recupererMeteo(preremplissage: true) }
+            if journal == nil {
+                await recupererMeteo(preremplissage: true)
+            }
         } catch {
             erreur = error.localizedDescription
         }
@@ -114,23 +168,45 @@ final class JournalViewModel {
 
     func recupererMeteo(remplacerManuelle: Bool = false, preremplissage: Bool = false) async {
         guard charge, !verrouille, !rechercheMeteo,
-              remplacerManuelle || !meteoManuelleProtegee,
-              let position = projet.position else { return }
+            remplacerManuelle || !meteoManuelleProtegee,
+            let position = projet.position
+        else {
+            return
+        }
+
+        // Capturer le jour et le fuseau avant la suspension pour vérifier la destination de la réponse.
         let jourDemande = jour
         let fuseau = projet.timeZoneIdentifier
-        let id = UUID()
-        rechercheID = id
+        let identifiantRequete = UUID()
+        rechercheID = identifiantRequete
         rechercheMeteo = true
-        defer { if rechercheID == id { rechercheMeteo = false } }
+        defer {
+            // Une requête périmée ne doit pas masquer la progression d’une recherche plus récente.
+            if rechercheID == identifiantRequete {
+                rechercheMeteo = false
+            }
+        }
         do {
             let meteo = try await meteoService.obtenir(position: position, jour: jourDemande, fuseau: fuseau)
-            guard !Task.isCancelled, rechercheID == id, charge, !verrouille,
-                  jour == jourDemande, projet.timeZoneIdentifier == fuseau, projet.position == position else { return }
+
+            guard !Task.isCancelled, rechercheID == identifiantRequete, charge, !verrouille else {
+                return
+            }
+            guard jour == jourDemande, projet.timeZoneIdentifier == fuseau, projet.position == position else {
+                return
+            }
+
             appliquer(meteo)
-            if preremplissage { reference?.meteo = champsMeteo }
+            if preremplissage {
+                // Le préremplissage devient la référence météo. Les travaux et effectifs restent comparés
+                // à leur état initial, même s’ils ont été modifiés pendant la requête.
+                reference?.meteo = champsMeteo
+            }
             etatMeteo = .actualisee
         } catch {
-            guard !Task.isCancelled, rechercheID == id, jour == jourDemande else { return }
+            guard !Task.isCancelled, rechercheID == identifiantRequete, jour == jourDemande else {
+                return
+            }
             etatMeteo = .indisponible
         }
     }
@@ -143,7 +219,9 @@ final class JournalViewModel {
     }
 
     func ajouterPresence() {
-        guard let entrepriseID, !verrouille else { return }
+        guard let entrepriseID, !verrouille else {
+            return
+        }
         if let index = presences.firstIndex(where: { $0.entrepriseID == entrepriseID }) {
             presences[index].effectif = effectif
         } else {
@@ -157,7 +235,9 @@ final class JournalViewModel {
 
     @discardableResult
     func enregistrer() -> Bool {
-        guard charge, !verrouille else { return false }
+        guard charge, !verrouille else {
+            return false
+        }
         invaliderMeteo()
         do {
             let saisie = try construireMeteo()
@@ -180,8 +260,14 @@ final class JournalViewModel {
     }
 
     func signer(_ dessin: PKDrawing) -> Bool {
-        guard !verrouille, let journal, !dessin.strokes.isEmpty else { return false }
-        guard enregistrer() else { return false }
+        guard !verrouille, let journal, !dessin.strokes.isEmpty else {
+            return false
+        }
+        // Sauvegarder la saisie avant de verrouiller le journal avec la signature.
+        guard enregistrer() else {
+            return false
+        }
+
         do {
             // Le dépôt verrouille le journal après l’écriture du tracé. Nettoyer la pièce si ce verrouillage échoue.
             let reference = try fichiers.conserver(dessin.dataRepresentation(), extensionFichier: "signature")
@@ -200,24 +286,41 @@ final class JournalViewModel {
     }
 
     private func construireMeteo() throws -> MeteoSaisie? {
-        let temperature = try lireNombre(temperature, champ: "température")
-        let precipitations = try lireNombre(precipitations, champ: "précipitations")
+        let temperatureSaisie = try lireNombre(temperature, champ: "température")
+        let precipitationsSaisies = try lireNombre(precipitations, champ: "précipitations")
         let texte = conditions.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard temperature != nil || precipitations != nil || !texte.isEmpty else { return nil }
-        let conditions = texte.isEmpty ? nil : texte
-        if let original = meteoOriginale,
-           original.temperature == temperature, original.precipitations == precipitations,
-           original.conditions == conditions {
-            return original
+        let conditionsSaisies = texte.isEmpty ? nil : texte
+        guard temperatureSaisie != nil || precipitationsSaisies != nil || conditionsSaisies != nil else {
+            return nil
         }
-        return MeteoSaisie(temperature: temperature, precipitations: precipitations, conditions: conditions,
-                          source: .manuelle, modifieeManuellement: true)
+
+        // Garder la provenance API si les valeurs météo sont restées identiques.
+        if let originale = meteoOriginale,
+            originale.temperature == temperatureSaisie,
+            originale.precipitations == precipitationsSaisies,
+            originale.conditions == conditionsSaisies
+        {
+            return originale
+        }
+
+        return MeteoSaisie(
+            temperature: temperatureSaisie,
+            precipitations: precipitationsSaisies,
+            conditions: conditionsSaisies,
+            source: .manuelle,
+            modifieeManuellement: true
+        )
     }
 
     private func lireNombre(_ saisie: String, champ: String) throws -> Double? {
-        let valeur = saisie.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: ",", with: ".")
-        guard !valeur.isEmpty else { return nil }
-        guard let nombre = Double(valeur), nombre.isFinite else { throw ChantierErreur.champInvalide(champ) }
+        let valeur = saisie.trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: ",", with: ".")
+        guard !valeur.isEmpty else {
+            return nil
+        }
+        guard let nombre = Double(valeur), nombre.isFinite else {
+            throw ChantierErreur.champInvalide(champ)
+        }
         return nombre
     }
 }

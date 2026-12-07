@@ -18,7 +18,11 @@ struct FormulaireProjet: View {
     @State private var erreur: String?
 
     init(repository: any ProjetRepository, projet: Projet?, apresSauvegarde: @escaping (Projet) -> Void) {
-        self.repository = repository; self.projet = projet; self.apresSauvegarde = apresSauvegarde
+        self.repository = repository
+        self.projet = projet
+        self.apresSauvegarde = apresSauvegarde
+
+        // Initialiser une saisie locale pour que l’annulation laisse le projet sauvegardé intact.
         _numero = State(initialValue: projet?.numero ?? "")
         _nom = State(initialValue: projet?.nom ?? "")
         _client = State(initialValue: projet?.client ?? "")
@@ -34,22 +38,40 @@ struct FormulaireProjet: View {
         NavigationStack {
             Form {
                 Section("Informations du projet") {
-                    TextField("Numéro", text: $numero).accessibilityIdentifier("projectNumberField")
-                    TextField("Nom", text: $nom).accessibilityIdentifier("projectNameField")
-                    TextField("Client", text: $client).accessibilityIdentifier("projectClientField")
-                    TextField("Adresse", text: $adresse).accessibilityIdentifier("projectAddressField")
+                    TextField("Numéro", text: $numero)
+                        .accessibilityIdentifier("projectNumberField")
+                    TextField("Nom", text: $nom)
+                        .accessibilityIdentifier("projectNameField")
+                    TextField("Client", text: $client)
+                        .accessibilityIdentifier("projectClientField")
+                    TextField("Adresse", text: $adresse)
+                        .accessibilityIdentifier("projectAddressField")
                 }
                 Section("Position du chantier") {
-                    Button(position == nil ? "Choisir sur la carte" : "Modifier la position") { carte = true }
-                        .accessibilityIdentifier("chooseProjectLocationButton")
-                    if let position { LibellePositionChantier(position: position).font(.subheadline) }
+                    Button(position == nil ? "Choisir sur la carte" : "Modifier la position") {
+                        carte = true
+                    }
+                    .accessibilityIdentifier("chooseProjectLocationButton")
+                    if let position {
+                        LibellePositionChantier(position: position)
+                            .font(.subheadline)
+                    }
                 }
                 Section {
                     Picker("Fuseau horaire", selection: $fuseau) {
-                        ForEach(TimeZone.knownTimeZoneIdentifiers, id: \.self) { zone in Text(zone).tag(zone) }
+                        ForEach(TimeZone.knownTimeZoneIdentifiers, id: \.self) { identifiantFuseau in
+                            Text(identifiantFuseau)
+                                .tag(identifiantFuseau)
+                        }
                     }
-                    Button("Utiliser le fuseau de l’appareil") { fuseau = TimeZone.current.identifier }
-                } header: { Text("Fuseau horaire") } footer: { Text("Les journées du journal utilisent ce fuseau horaire.") }
+                    Button("Utiliser le fuseau de l’appareil") {
+                        fuseau = TimeZone.current.identifier
+                    }
+                } header: {
+                    Text("Fuseau horaire")
+                } footer: {
+                    Text("Les journées du journal utilisent ce fuseau horaire.")
+                }
                 Section("Seuils d’intempéries") {
                     valeur("Précipitations (mm)", $seuilPluie)
                     valeur("Température basse (°C)", $seuilFroid)
@@ -59,13 +81,36 @@ struct FormulaireProjet: View {
             .navigationTitle(projet == nil ? "Nouveau projet" : "Modifier le projet")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Annuler") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button("Enregistrer", action: sauvegarder).accessibilityIdentifier("saveProjectButton") }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Annuler") {
+                        dismiss()
+                    }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Enregistrer", action: sauvegarder)
+                        .accessibilityIdentifier("saveProjectButton")
+                }
             }
-            .sheet(isPresented: $carte) { PositionPicker(position: $position) }
-            .alert("Enregistrement impossible", isPresented: Binding(get: { erreur != nil }, set: { if !$0 { erreur = nil } })) {
-                Button("OK", role: .cancel) { erreur = nil }
-            } message: { Text(erreur ?? "") }
+            .sheet(isPresented: $carte) {
+                PositionPicker(position: $position)
+            }
+            .alert(
+                "Enregistrement impossible",
+                isPresented: Binding(
+                    get: { erreur != nil },
+                    set: {
+                        if !$0 {
+                            erreur = nil
+                        }
+                    }
+                )
+            ) {
+                Button("OK", role: .cancel) {
+                    erreur = nil
+                }
+            } message: {
+                Text(erreur ?? "")
+            }
         }
     }
 
@@ -79,11 +124,22 @@ struct FormulaireProjet: View {
 
     private func sauvegarder() {
         do {
-            let brouillon = ProjetBrouillon(numero: numero, nom: nom, client: client, adresse: adresse,
-                                            position: position, timeZoneIdentifier: fuseau,
-                                            seuilPluieMM: seuilPluie, seuilFroidC: seuilFroid, seuilChaleurC: seuilChaleur)
+            let brouillon = ProjetBrouillon(
+                numero: numero,
+                nom: nom,
+                client: client,
+                adresse: adresse,
+                position: position,
+                timeZoneIdentifier: fuseau,
+                seuilPluieMM: seuilPluie,
+                seuilFroidC: seuilFroid,
+                seuilChaleurC: seuilChaleur
+            )
             let sauvegarde = try repository.enregistrerProjet(id: projet?.id, brouillon: brouillon)
-            apresSauvegarde(sauvegarde); dismiss()
-        } catch { erreur = error.localizedDescription }
+            apresSauvegarde(sauvegarde)
+            dismiss()
+        } catch {
+            erreur = error.localizedDescription
+        }
     }
 }

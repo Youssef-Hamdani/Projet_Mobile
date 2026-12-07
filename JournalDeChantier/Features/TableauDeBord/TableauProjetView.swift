@@ -16,30 +16,66 @@ struct TableauProjetView: View {
 
     var body: some View {
         TimelineView(.everyMinute) { contexte in
-            let indicateurs = IndicateursChantier(projet: projet, journaux: modele.listeJournaux,
-                                                 deficiences: modele.listeDeficiences, date: dateFixe ?? contexte.date)
-            ApercuProjetView(projet: projet, ouvertes: indicateurs.ouvertes, enRetard: indicateurs.enRetard,
-                            intemperies: indicateurs.intemperies, etatJournal: indicateurs.etatJournal,
-                            ouvrirJournal: ouvrirJournal, ouvrirDeficiences: ouvrirDeficiences,
-                            ouvrirRapport: {
-                                modele.urlRapport = nil
-                                modele.journalID = indicateurs.journalDuJour?.id ?? modele.listeJournaux.first?.id
-                                rapportOuvert = true
-                            })
+            let indicateurs = IndicateursChantier(
+                projet: projet,
+                journaux: modele.listeJournaux,
+                deficiences: modele.listeDeficiences,
+                date: dateFixe ?? contexte.date
+            )
+            ApercuProjetView(
+                projet: projet,
+                ouvertes: indicateurs.ouvertes,
+                enRetard: indicateurs.enRetard,
+                intemperies: indicateurs.intemperies,
+                etatJournal: indicateurs.etatJournal,
+                ouvrirJournal: ouvrirJournal,
+                ouvrirDeficiences: ouvrirDeficiences,
+                ouvrirRapport: {
+                    modele.urlRapport = nil
+                    modele.journalID = indicateurs.journalDuJour?.id ?? modele.listeJournaux.first?.id
+                    rapportOuvert = true
+                }
+            )
         }
         .onAppear(perform: actualiser)
-        .onChange(of: visible) { _, active in if active { actualiser() } }
-        .onChange(of: scenePhase) { _, phase in if phase == .active { actualiser() } }
-        .sheet(isPresented: $rapportOuvert) {
-            RapportsProjetView(modele: modele) { quotidien in
-                modele.preparerRapport(projet: projet, journaux: journaux, entreprises: entreprises,
-                                       fichiers: fichiers, quotidien: quotidien)
+        .onChange(of: visible) { _, active in
+            if active {
+                actualiser()
             }
         }
-        .alert("Chargement impossible", isPresented: Binding(
-            get: { modele.erreur != nil && !rapportOuvert },
-            set: { if !$0 { modele.erreur = nil } }
-        )) { Button("OK", role: .cancel) { modele.erreur = nil } } message: { Text(modele.erreur ?? "") }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active {
+                actualiser()
+            }
+        }
+        .sheet(isPresented: $rapportOuvert) {
+            RapportsProjetView(modele: modele) { quotidien in
+                modele.preparerRapport(
+                    projet: projet,
+                    journaux: journaux,
+                    entreprises: entreprises,
+                    fichiers: fichiers,
+                    quotidien: quotidien
+                )
+            }
+        }
+        .alert(
+            "Chargement impossible",
+            isPresented: Binding(
+                get: { modele.erreur != nil && !rapportOuvert },
+                set: {
+                    if !$0 {
+                        modele.erreur = nil
+                    }
+                }
+            )
+        ) {
+            Button("OK", role: .cancel) {
+                modele.erreur = nil
+            }
+        } message: {
+            Text(modele.erreur ?? "")
+        }
     }
 
     private func actualiser() {

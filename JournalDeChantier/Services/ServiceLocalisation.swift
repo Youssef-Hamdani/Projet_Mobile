@@ -33,13 +33,17 @@ final class ServiceLocalisation: NSObject, CLLocationManagerDelegate {
     }
 
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
-        guard rechercheEnCours, manager.authorizationStatus != .notDetermined else { return }
+        guard rechercheEnCours, manager.authorizationStatus != .notDetermined else {
+            return
+        }
         actualiser()
     }
 
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         rechercheEnCours = false
-        guard let coordonnees = locations.last?.coordinate else { return }
+        guard let coordonnees = locations.last?.coordinate else {
+            return
+        }
         position = PositionChantier(latitude: coordonnees.latitude, longitude: coordonnees.longitude)
     }
 
@@ -52,10 +56,29 @@ final class ServiceLocalisation: NSObject, CLLocationManagerDelegate {
 extension ServiceLocalisation {
     static func adresse(pour position: PositionChantier) async throws -> String? {
         let point = CLLocation(latitude: position.latitude, longitude: position.longitude)
-        guard let repere = try await CLGeocoder().reverseGeocodeLocation(point).first else { return nil }
-        let rue = [repere.subThoroughfare, repere.thoroughfare].compactMap { $0 }.joined(separator: " ")
-        let lieu = rue.isEmpty ? (repere.areasOfInterest?.first ?? repere.subLocality) : rue
-        let parties = [lieu, repere.locality, repere.administrativeArea].compactMap { $0 }.filter { !$0.isEmpty }
-        return parties.isEmpty ? nil : parties.joined(separator: ", ")
+        let reperes = try await CLGeocoder().reverseGeocodeLocation(point)
+        guard let repere = reperes.first else {
+            return nil
+        }
+
+        let elementsRue = [repere.subThoroughfare, repere.thoroughfare].compactMap { $0 }
+        let rue = elementsRue.joined(separator: " ")
+        let lieu: String?
+        if rue.isEmpty {
+            lieu = repere.areasOfInterest?.first ?? repere.subLocality
+        } else {
+            lieu = rue
+        }
+
+        var elementsAdresse: [String] = []
+        for element in [lieu, repere.locality, repere.administrativeArea] {
+            if let element, !element.isEmpty {
+                elementsAdresse.append(element)
+            }
+        }
+        guard !elementsAdresse.isEmpty else {
+            return nil
+        }
+        return elementsAdresse.joined(separator: ", ")
     }
 }

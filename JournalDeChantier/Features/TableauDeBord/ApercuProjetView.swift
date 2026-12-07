@@ -15,18 +15,28 @@ struct ApercuProjetView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 VStack(alignment: .leading, spacing: 5) {
-                    Text(projet.nom).font(.largeTitle.bold())
-                    Text("\(projet.numero) · \(projet.client)").font(.subheadline).foregroundStyle(.secondary)
+                    Text(projet.nom)
+                        .font(.largeTitle.bold())
+                    Text("\(projet.numero) · \(projet.client)")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
                     if !projet.adresse.isEmpty {
-                        Label(projet.adresse, systemImage: "mappin.and.ellipse").font(.subheadline).foregroundStyle(.secondary)
+                        Label(projet.adresse, systemImage: "mappin.and.ellipse")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
                     }
                 }
                 Button(action: ouvrirJournal) {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Journal du jour").font(.title3.bold()).foregroundStyle(.primary)
-                        Text(etatJournal).font(.subheadline).foregroundStyle(.secondary)
+                        Text("Journal du jour")
+                            .font(.title3.bold())
+                            .foregroundStyle(.primary)
+                        Text(etatJournal)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
                         Label("Ouvrir le journal", systemImage: "arrow.right")
-                            .font(.subheadline.weight(.semibold)).foregroundStyle(.tint)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.tint)
                             .padding(.top, 4)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -39,29 +49,62 @@ struct ApercuProjetView: View {
                 .accessibilityIdentifier("quickJournalButton")
 
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("Suivi du chantier").font(.title3.bold()).accessibilityAddTraits(.isHeader)
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: tailleTexte.isAccessibilitySize ? 1 : 2), spacing: 12) {
+                    Text("Suivi du chantier")
+                        .font(.title3.bold())
+                        .accessibilityAddTraits(.isHeader)
+                    LazyVGrid(
+                        columns: Array(
+                            repeating: GridItem(.flexible(), spacing: 12),
+                            count: tailleTexte.isAccessibilitySize ? 1 : 2
+                        ),
+                        spacing: 12
+                    ) {
                         indicateur("Déficiences ouvertes", valeur: ouvertes, couleur: .primary)
                         indicateur("En retard", valeur: enRetard, couleur: enRetard > 0 ? .red : .primary)
                     }
-                    Label(intemperies == 1 ? "1 jour d’intempéries" : "\(intemperies) jours d’intempéries", systemImage: "cloud.rain")
-                        .font(.subheadline).foregroundStyle(.secondary)
+                    Label(
+                        intemperies == 1 ? "1 jour d’intempéries" : "\(intemperies) jours d’intempéries",
+                        systemImage: "cloud.rain"
+                    )
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
                 }
-                Text("Accès rapide").font(.title3.bold()).accessibilityAddTraits(.isHeader)
+                Text("Accès rapide")
+                    .font(.title3.bold())
+                    .accessibilityAddTraits(.isHeader)
                 VStack(spacing: 0) {
-                    action("Déficiences", symbole: "checklist", identifiant: "quickDeficienciesButton", action: ouvrirDeficiences)
-                    Divider().padding(.leading, 52)
-                    action("Rapports", symbole: "doc.text", identifiant: "quickReportsButton", action: ouvrirRapport)
-                }.background(.background, in: RoundedRectangle(cornerRadius: 16))
-            }.padding(.horizontal, 20).padding(.vertical, 16)
+                    action(
+                        "Déficiences",
+                        symbole: "checklist",
+                        identifiant: "quickDeficienciesButton",
+                        action: ouvrirDeficiences
+                    )
+                    Divider()
+                        .padding(.leading, 52)
+                    action(
+                        "Rapports",
+                        symbole: "doc.text",
+                        identifiant: "quickReportsButton",
+                        action: ouvrirRapport
+                    )
+                }
+                .background(.background, in: RoundedRectangle(cornerRadius: 16))
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 16)
         }
         .background(Color(uiColor: .systemGroupedBackground))
     }
 
     private func indicateur(_ titre: String, valeur: Int, couleur: Color) -> some View {
         VStack(alignment: .leading, spacing: 5) {
-            Text(valeur, format: .number).font(.title.bold()).monospacedDigit().foregroundStyle(couleur)
-            Text(titre).font(.subheadline).foregroundStyle(.secondary)
+            Text(valeur, format: .number)
+                .font(.title.bold())
+                .monospacedDigit()
+                .foregroundStyle(couleur)
+            Text(titre)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
                 .frame(minHeight: tailleTexte.isAccessibilitySize ? nil : 42, alignment: .topLeading)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -70,13 +113,20 @@ struct ApercuProjetView: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func action(_ titre: String, symbole: String, identifiant: String, action: @escaping () -> Void) -> some View {
+    private func action(_ titre: String, symbole: String, identifiant: String, action: @escaping () -> Void)
+        -> some View
+    {
         Button(action: action) {
             HStack(spacing: 14) {
-                Image(systemName: symbole).foregroundStyle(.tint).frame(width: 24)
-                Text(titre).foregroundStyle(.primary)
+                Image(systemName: symbole)
+                    .foregroundStyle(.tint)
+                    .frame(width: 24)
+                Text(titre)
+                    .foregroundStyle(.primary)
                 Spacer()
-                Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
+                Image(systemName: "chevron.right")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
             .padding()
             .frame(minHeight: 44)
@@ -94,6 +144,9 @@ private struct RaccourciChantierStyle: ButtonStyle {
         configuration.label
             .background(configuration.isPressed ? Color.accentColor.opacity(0.12) : .clear)
             .scaleEffect(configuration.isPressed && !mouvementReduit ? 0.99 : 1)
-            .animation(configuration.isPressed || mouvementReduit ? nil : .smooth(duration: 0.23), value: configuration.isPressed)
+            .animation(
+                configuration.isPressed || mouvementReduit ? nil : .smooth(duration: 0.23),
+                value: configuration.isPressed
+            )
     }
 }

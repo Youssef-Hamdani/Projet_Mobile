@@ -20,7 +20,14 @@ struct JournalDeChantierApp: App {
                     section: dependances.sectionInitiale,
                     projetID: dependances.projetInitial
                 ) { projet, section, modification in
-                    AnyView(ProjetSectionsView(projet: projet, section: section, modification: modification, dependances: dependances))
+                    AnyView(
+                        ProjetSectionsView(
+                            projet: projet,
+                            section: section,
+                            modification: modification,
+                            dependances: dependances
+                        )
+                    )
                 }
                 .environment(\.locale, Locale(identifier: "fr_CA"))
                 .task {
@@ -29,8 +36,11 @@ struct JournalDeChantierApp: App {
                     #endif
                 }
             case .failure(let erreur):
-                ContentUnavailableView("Stockage indisponible", systemImage: "externaldrive.badge.exclamationmark",
-                                       description: Text(erreur.localizedDescription))
+                ContentUnavailableView(
+                    "Stockage indisponible",
+                    systemImage: "externaldrive.badge.exclamationmark",
+                    description: Text(erreur.localizedDescription)
+                )
             }
         }
     }

@@ -10,9 +10,12 @@ enum StatutDeficience: String, Codable, CaseIterable {
 
     var suivant: Self? {
         switch self {
-        case .ouverte: .corrigee
-        case .corrigee: .verifiee
-        case .verifiee: nil
+        case .ouverte:
+            .corrigee
+        case .corrigee:
+            .verifiee
+        case .verifiee:
+            nil
         }
     }
 }
@@ -43,12 +46,23 @@ struct DeficienceBrouillon {
     private(set) var statut: StatutDeficience
     private(set) var corrigeeLe: Date?
 
-    var position: PositionChantier { PositionChantier(latitude: latitude, longitude: longitude) }
-    var photoReferences: [String] { photos.map(\.cheminFichier) }
-    var numeroAffiche: String { String(format: "D-%03d", numero) }
+    var position: PositionChantier {
+        PositionChantier(latitude: latitude, longitude: longitude)
+    }
+    var photoReferences: [String] {
+        photos.map(\.cheminFichier)
+    }
+    var numeroAffiche: String {
+        String(format: "D-%03d", numero)
+    }
     // L'échéance est échue à partir du jour civil suivant dans le fuseau du projet.
     func estEnRetard(a date: Date = Date(), fuseau: String) -> Bool {
-        statut == .ouverte && JourChantier.cle(pour: echeance, fuseau: fuseau) < JourChantier.cle(pour: date, fuseau: fuseau)
+        guard statut == .ouverte else {
+            return false
+        }
+        let jourEcheance = JourChantier.cle(pour: echeance, fuseau: fuseau)
+        let jourCourant = JourChantier.cle(pour: date, fuseau: fuseau)
+        return jourEcheance < jourCourant
     }
 
     init(id: UUID = UUID(), projetID: UUID, numero: Int, brouillon: DeficienceBrouillon) {
@@ -70,9 +84,13 @@ struct DeficienceBrouillon {
     }
 
     func avancer(vers: StatutDeficience, autorisation: MutationChantier) throws {
-        guard statut.suivant == vers else { throw ChantierErreur.transitionInvalide }
+        guard statut.suivant == vers else {
+            throw ChantierErreur.transitionInvalide
+        }
         statut = vers
-        if vers == .corrigee { corrigeeLe = .now }
+        if vers == .corrigee {
+            corrigeeLe = .now
+        }
     }
 }
 

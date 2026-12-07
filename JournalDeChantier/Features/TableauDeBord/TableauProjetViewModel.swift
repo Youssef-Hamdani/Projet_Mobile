@@ -8,7 +8,9 @@ struct IndicateursChantier {
     let journalDuJour: JournalChantier?
 
     var etatJournal: String {
-        guard let journalDuJour else { return "À créer" }
+        guard let journalDuJour else {
+            return "À créer"
+        }
         return journalDuJour.signatureReference == nil ? "Brouillon" : "Signé"
     }
 

@@ -33,7 +33,9 @@ struct ProjetBrouillon {
     private(set) var seuilChaleurC: Double
 
     var position: PositionChantier? {
-        guard let latitude, let longitude else { return nil }
+        guard let latitude, let longitude else {
+            return nil
+        }
         return PositionChantier(latitude: latitude, longitude: longitude)
     }
 
