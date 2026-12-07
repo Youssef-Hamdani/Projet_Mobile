@@ -25,18 +25,18 @@ struct EntrepriseBrouillon {
 }
 
 @Model final class Projet {
-    @Attribute(.unique) var id: UUID
-    var numero: String
-    var nom: String
-    var client: String
-    var adresse: String
-    var latitude: Double?
-    var longitude: Double?
-    var timeZoneIdentifier: String
-    var prochainNumeroDef: Int
-    var seuilPluieMM: Double
-    var seuilFroidC: Double
-    var seuilChaleurC: Double
+    @Attribute(.unique) private(set) var id: UUID
+    private(set) var numero: String
+    private(set) var nom: String
+    private(set) var client: String
+    private(set) var adresse: String
+    private(set) var latitude: Double?
+    private(set) var longitude: Double?
+    private(set) var timeZoneIdentifier: String
+    private(set) var prochainNumeroDef: Int
+    private(set) var seuilPluieMM: Double
+    private(set) var seuilFroidC: Double
+    private(set) var seuilChaleurC: Double
 
     var position: PositionChantier? {
         guard let latitude, let longitude else { return nil }
@@ -57,16 +57,44 @@ struct EntrepriseBrouillon {
         seuilFroidC = brouillon.seuilFroidC
         seuilChaleurC = brouillon.seuilChaleurC
     }
+
+    func appliquer(_ brouillon: ProjetBrouillon, autorisation: MutationChantier) {
+        numero = brouillon.numero
+        nom = brouillon.nom
+        client = brouillon.client
+        adresse = brouillon.adresse
+        latitude = brouillon.position?.latitude
+        longitude = brouillon.position?.longitude
+        timeZoneIdentifier = brouillon.timeZoneIdentifier
+        seuilPluieMM = brouillon.seuilPluieMM
+        seuilFroidC = brouillon.seuilFroidC
+        seuilChaleurC = brouillon.seuilChaleurC
+    }
+
+    func attribuerNumero(autorisation: MutationChantier) throws -> Int {
+        guard prochainNumeroDef > 0, prochainNumeroDef < Int.max else {
+            throw ChantierErreur.champInvalide("numéro")
+        }
+        let numero = prochainNumeroDef
+        prochainNumeroDef += 1
+        return numero
+    }
 }
 
 @Model final class Entreprise {
-    @Attribute(.unique) var id: UUID
-    var nom: String
-    var corpsMetier: String
-    var contact: String
+    @Attribute(.unique) private(set) var id: UUID
+    private(set) var nom: String
+    private(set) var corpsMetier: String
+    private(set) var contact: String
 
     init(id: UUID = UUID(), brouillon: EntrepriseBrouillon) {
         self.id = id
+        nom = brouillon.nom
+        corpsMetier = brouillon.corpsMetier
+        contact = brouillon.contact
+    }
+
+    func appliquer(_ brouillon: EntrepriseBrouillon, autorisation: MutationChantier) {
         nom = brouillon.nom
         corpsMetier = brouillon.corpsMetier
         contact = brouillon.contact
@@ -100,14 +128,14 @@ struct JournalBrouillon {
 }
 
 @Model final class JournalChantier {
-    @Attribute(.unique) var id: UUID
-    @Attribute(.unique) var cleProjetJour: String
-    var projetID: UUID
-    var jour: String
-    var travaux: String
-    var meteo: MeteoSaisie?
-    var signatureReference: String?
-    var signeLe: Date?
+    @Attribute(.unique) private(set) var id: UUID
+    @Attribute(.unique) private(set) var cleProjetJour: String
+    private(set) var projetID: UUID
+    private(set) var jour: String
+    private(set) var travaux: String
+    private(set) var meteo: MeteoSaisie?
+    private(set) var signatureReference: String?
+    private(set) var signeLe: Date?
 
     init(id: UUID = UUID(), projetID: UUID, jour: String, brouillon: JournalBrouillon) {
         self.id = id
@@ -117,13 +145,25 @@ struct JournalBrouillon {
         travaux = brouillon.travaux
         meteo = brouillon.meteo
     }
+
+    func appliquer(_ brouillon: JournalBrouillon, autorisation: MutationChantier) throws {
+        guard signatureReference == nil else { throw ChantierErreur.journalSigne }
+        travaux = brouillon.travaux
+        meteo = brouillon.meteo
+    }
+
+    func signer(reference: String, autorisation: MutationChantier) throws {
+        guard signatureReference == nil else { throw ChantierErreur.journalSigne }
+        signatureReference = reference
+        signeLe = .now
+    }
 }
 
 @Model final class Presence {
-    @Attribute(.unique) var id: UUID
-    var journalID: UUID
-    var entrepriseID: UUID
-    var effectif: Int
+    @Attribute(.unique) private(set) var id: UUID
+    private(set) var journalID: UUID
+    private(set) var entrepriseID: UUID
+    private(set) var effectif: Int
 
     init(id: UUID = UUID(), journalID: UUID, entrepriseID: UUID, effectif: Int) {
         self.id = id
@@ -160,24 +200,24 @@ struct DeficienceBrouillon {
 }
 
 @Model final class Deficience {
-    @Attribute(.unique) var id: UUID
-    var projetID: UUID
-    var numero: Int
-    var titre: String
-    var details: String
-    var gravite: GraviteDeficience
-    var entrepriseID: UUID
-    var echeance: Date
+    @Attribute(.unique) private(set) var id: UUID
+    private(set) var projetID: UUID
+    private(set) var numero: Int
+    private(set) var titre: String
+    private(set) var details: String
+    private(set) var gravite: GraviteDeficience
+    private(set) var entrepriseID: UUID
+    private(set) var echeance: Date
     @Relationship(deleteRule: .cascade, inverse: \PhotoDeficience.deficience)
-    var photos: [PhotoDeficience] = []
-    var latitude: Double
-    var longitude: Double
-    var statut: StatutDeficience
-    var corrigeeLe: Date?
+    private(set) var photos: [PhotoDeficience] = []
+    private(set) var latitude: Double
+    private(set) var longitude: Double
+    private(set) var statut: StatutDeficience
+    private(set) var corrigeeLe: Date?
 
-    var position: PositionChantier { PositionChantier(latitude: latitude, longitude: longitude) }
-    var photoReferences: [String] { photos.map(\.cheminFichier) }
-    var numeroAffiche: String { String(format: "D-%03d", numero) }
+    private(set) var position: PositionChantier { PositionChantier(latitude: latitude, longitude: longitude) }
+    private(set) var photoReferences: [String] { photos.map(\.cheminFichier) }
+    private(set) var numeroAffiche: String { String(format: "D-%03d", numero) }
     // L'échéance est échue à partir du jour civil suivant dans le fuseau du projet.
     func estEnRetard(a date: Date = Date(), fuseau: String) -> Bool {
         statut == .ouverte && JourChantier.cle(pour: echeance, fuseau: fuseau) < JourChantier.cle(pour: date, fuseau: fuseau)
@@ -196,12 +236,22 @@ struct DeficienceBrouillon {
         longitude = brouillon.position.longitude
         statut = .ouverte
     }
+
+    func joindre(_ photo: PhotoDeficience, autorisation: MutationChantier) {
+        photos.append(photo)
+    }
+
+    func avancer(vers: StatutDeficience, autorisation: MutationChantier) throws {
+        guard statut.suivant == vers else { throw ChantierErreur.transitionInvalide }
+        statut = vers
+        if vers == .corrigee { corrigeeLe = .now }
+    }
 }
 
 @Model final class PhotoDeficience {
-    @Attribute(.unique) var id: UUID
-    var cheminFichier: String
-    var ajouteeLe: Date
+    @Attribute(.unique) private(set) var id: UUID
+    private(set) var cheminFichier: String
+    private(set) var ajouteeLe: Date
     var deficience: Deficience?
 
     init(cheminFichier: String) {

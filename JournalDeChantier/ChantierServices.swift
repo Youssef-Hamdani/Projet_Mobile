@@ -113,7 +113,12 @@ struct OpenMeteoService: MeteoService {
 
 @MainActor
 struct RapportPDFService {
-    func produire(titre: String, sousTitre: String, lignes: [String]) throws -> URL {
+    enum Bloc {
+        case texte(String)
+        case image(UIImage, legende: String)
+    }
+
+    func produire(titre: String, sousTitre: String, blocs: [Bloc]) throws -> URL {
         let page = CGRect(x: 0, y: 0, width: 612, height: 792)
         let marge: CGFloat = 44
         let largeur = page.width - 2 * marge
@@ -138,7 +143,19 @@ struct RapportPDFService {
             }
 
             nouvellePage()
-            for ligne in [sousTitre, ""] + lignes {
+            for bloc in [.texte(sousTitre), .texte("")] + blocs {
+                let ligne: String
+                switch bloc {
+                case .texte(let contenu): ligne = contenu
+                case .image(let image, let legende):
+                    guard image.size.width > 0, image.size.height > 0 else { continue }
+                    let echelle = min(largeur / image.size.width, 230 / image.size.height)
+                    let taille = CGSize(width: image.size.width * echelle, height: image.size.height * echelle)
+                    if y + taille.height + 34 > page.height - marge { nouvellePage() }
+                    image.draw(in: CGRect(origin: CGPoint(x: marge, y: y), size: taille))
+                    y += taille.height + 6
+                    ligne = legende
+                }
                 let contenu = ligne.isEmpty ? " " : ligne
                 let chaine = NSAttributedString(string: contenu, attributes: texte)
                 let stock = NSTextStorage(attributedString: chaine)
