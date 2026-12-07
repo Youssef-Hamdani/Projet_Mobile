@@ -119,7 +119,7 @@ private struct DetailDeficience: View {
                         LabeledContent("Statut", value: libelle(item.statut))
                         LabeledContent("Gravité", value: libelle(item.gravite))
                         if item.estEnRetard(a: maintenant, fuseau: projet.timeZoneIdentifier) { Text("En retard").foregroundStyle(.red) }
-                        if let prochain = prochainStatut(item.statut) {
+                        if let prochain = item.statut.suivant {
                             Button(prochain == .corrigee ? "Marquer corrigée" : "Marquer vérifiée") { avancer(vers: prochain) }
                                 .accessibilityIdentifier("advanceDeficiencyStatusButton")
                         }
@@ -146,9 +146,6 @@ private struct DetailDeficience: View {
         } message: { Text(erreur ?? "") }
     }
     private var fuseau: TimeZone { TimeZone(identifier: projet.timeZoneIdentifier) ?? .current }
-    private func prochainStatut(_ statut: StatutDeficience) -> StatutDeficience? {
-        switch statut { case .ouverte: .corrigee; case .corrigee: .verifiee; case .verifiee: nil }
-    }
     private func charger() {
         do { item = try repository.listerDeficiences(projetID: projet.id).first { $0.id == id } }
         catch { erreur = error.localizedDescription }

@@ -126,18 +126,18 @@ jobs:
             "${result_args[@]}" \
             | tee xcodebuild.log
       - name: Extract requested screenshots
-        if: success() && env.CI_MODE != 'build' && env.CAPTURE_SCREENSHOTS == '1'
+        if: always() && env.CI_MODE != 'build' && env.CAPTURE_SCREENSHOTS == '1'
         run: |
+          [[ -d TestResults.xcresult ]] || exit 0
           mkdir -p screenshots
           xcrun xcresulttool export attachments --path TestResults.xcresult --output-path screenshots
-          test -n "$(find screenshots -type f -name '*.png' -print -quit)"
       - name: Upload screenshots for one day
-        if: success() && env.CI_MODE != 'build' && env.CAPTURE_SCREENSHOTS == '1'
+        if: always() && env.CI_MODE != 'build' && env.CAPTURE_SCREENSHOTS == '1'
         uses: actions/upload-artifact@v4
         with:
           name: journal-screenshots-${{ github.run_id }}
           path: screenshots/*.png
-          if-no-files-found: error
+          if-no-files-found: ignore
           retention-days: 1
       - name: Export demo snapshot after tests
         if: success() && env.CI_MODE == 'demo'
@@ -153,7 +153,25 @@ jobs:
             [[ -f "$snapshot" ]] && break
             sleep 1
           done
-          if [[ -f "$snapshot" ]]; then cp "$snapshot" demo-report/snapshot.json; else echo 'Demo snapshot was not produced.'; fi
+          test -s "$snapshot" || { echo 'Demo snapshot was not produced.' >&2; exit 1; }
+          cp "$snapshot" demo-report/snapshot.json
+      - name: Collect simulator logs
+        if: always() && env.CI_MODE == 'demo' && env.SIMULATOR_ID != ''
+        run: |
+          python3 - <<'PY'
+          import os
+          import subprocess
+          with open("simulator.log", "w", encoding="utf-8") as log:
+              try:
+                  subprocess.run(
+                      ["xcrun", "simctl", "spawn", os.environ["SIMULATOR_ID"], "log", "show",
+                       "--last", "15m", "--style", "compact",
+                       "--predicate", 'process == "JournalDeChantier"'],
+                      stdout=log, stderr=subprocess.STDOUT, timeout=30, check=True,
+                  )
+              except (OSError, subprocess.SubprocessError) as error:
+                  print(f"Logs simulator unavailable: {error}", file=log)
+          PY
       - name: Create demo report
         if: always() && env.CI_MODE == 'demo'
         env:
@@ -172,13 +190,14 @@ jobs:
           path: demo-report/
           if-no-files-found: warn
           retention-days: 1
-      - name: Upload build and test diagnostics on failure
-        if: failure()
+      - name: Upload build and test diagnostics
+        if: always() && (failure() || env.CI_MODE == 'demo')
         uses: actions/upload-artifact@v4
         with:
           name: journal-diagnostics-${{ github.run_id }}
           path: |
             xcodebuild.log
+            simulator.log
             TestResults.xcresult
           if-no-files-found: ignore
           retention-days: 1

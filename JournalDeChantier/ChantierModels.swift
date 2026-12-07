@@ -78,7 +78,7 @@ enum SourceMeteo: String, Codable { case manuelle, api }
 struct MeteoSaisie: Codable, Equatable {
     var temperature: Double?
     var precipitations: Double?
-    var description: String?
+    var conditions: String?
     var source: SourceMeteo
     var modifieeManuellement: Bool
 
@@ -107,6 +107,7 @@ struct JournalBrouillon {
     var travaux: String
     var meteo: MeteoSaisie?
     var signatureReference: String?
+    var signeLe: Date?
 
     init(id: UUID = UUID(), projetID: UUID, jour: String, brouillon: JournalBrouillon) {
         self.id = id
@@ -138,6 +139,14 @@ enum GraviteDeficience: String, Codable, CaseIterable {
 
 enum StatutDeficience: String, Codable, CaseIterable {
     case ouverte, corrigee, verifiee
+
+    var suivant: Self? {
+        switch self {
+        case .ouverte: .corrigee
+        case .corrigee: .verifiee
+        case .verifiee: nil
+        }
+    }
 }
 
 struct DeficienceBrouillon {
@@ -163,6 +172,7 @@ struct DeficienceBrouillon {
     var latitude: Double
     var longitude: Double
     var statut: StatutDeficience
+    var corrigeeLe: Date?
 
     var position: PositionChantier { PositionChantier(latitude: latitude, longitude: longitude) }
     var numeroAffiche: String { String(format: "D-%03d", numero) }

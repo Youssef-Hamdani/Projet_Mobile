@@ -75,7 +75,7 @@ struct OpenMeteoService: MeteoService {
         return MeteoSaisie(
             temperature: temperature,
             precipitations: precipitations,
-            description: code.map(description),
+            conditions: code.map(description),
             source: .api,
             modifieeManuellement: false
         )

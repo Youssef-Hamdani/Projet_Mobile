@@ -66,7 +66,7 @@ private final class TableauProjetViewModel {
                 let presences = try journaux.listerPresences(journalID: journal.id)
                 var lignes = [
                     "Date : \(journal.jour)", "État : \(journal.signatureReference == nil ? "Brouillon" : "Signé")",
-                    "Météo : \(journal.meteo?.description ?? "Non renseignée")",
+                    "Météo : \(journal.meteo?.conditions ?? "Non renseignée")",
                 ]
                 if let temperature = journal.meteo?.temperature { lignes.append("Température : \(temperature) °C") }
                 if let pluie = journal.meteo?.precipitations { lignes.append("Précipitations : \(pluie) mm") }

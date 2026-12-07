@@ -30,11 +30,12 @@ final class SiteJournalStoreTests: XCTestCase {
                             position: PositionChantier(latitude: 46, longitude: -73))
     }
 
-    func testEnregistrerDeuxFoisMemeJourMetAJourUnSeulJournal() throws {
+    func testRefuseDeuxCreationsEtAutoriseModification() throws {
         let (repository, _) = try fixture()
         let chantier = try projet(repository)
-        let premier = try repository.enregistrerJournal(projetID: chantier.id, jour: "2026-12-06", brouillon: JournalBrouillon(travaux: "Avant"))
-        let second = try repository.enregistrerJournal(projetID: chantier.id, jour: "2026-12-06", brouillon: JournalBrouillon(travaux: "Après"))
+        let premier = try repository.enregistrerJournal(id: nil, projetID: chantier.id, jour: "2026-12-06", brouillon: JournalBrouillon(travaux: "Avant"))
+        XCTAssertThrowsError(try repository.enregistrerJournal(id: nil, projetID: chantier.id, jour: "2026-12-06", brouillon: JournalBrouillon(travaux: "Doublon")))
+        let second = try repository.enregistrerJournal(id: premier.id, projetID: chantier.id, jour: "2026-12-06", brouillon: JournalBrouillon(travaux: "Après"))
         XCTAssertEqual(premier.id, second.id)
         XCTAssertEqual(try repository.listerJournaux(projetID: chantier.id).count, 1)
         XCTAssertEqual(try repository.journal(projetID: chantier.id, jour: "2026-12-06")?.travaux, "Après")
@@ -44,8 +45,8 @@ final class SiteJournalStoreTests: XCTestCase {
         let (repository, _) = try fixture()
         let premier = try projet(repository, nom: "Premier")
         let second = try projet(repository, nom: "Second")
-        try repository.enregistrerJournal(projetID: premier.id, jour: "2026-12-06", brouillon: JournalBrouillon(travaux: "A"))
-        try repository.enregistrerJournal(projetID: second.id, jour: "2026-12-06", brouillon: JournalBrouillon(travaux: "B"))
+        try repository.enregistrerJournal(id: nil, projetID: premier.id, jour: "2026-12-06", brouillon: JournalBrouillon(travaux: "A"))
+        try repository.enregistrerJournal(id: nil, projetID: second.id, jour: "2026-12-06", brouillon: JournalBrouillon(travaux: "B"))
         XCTAssertEqual(try repository.listerJournaux(projetID: premier.id).map(\.travaux), ["A"])
         XCTAssertEqual(try repository.listerJournaux(projetID: second.id).map(\.travaux), ["B"])
     }
@@ -55,13 +56,13 @@ final class SiteJournalStoreTests: XCTestCase {
         let chantier = try projet(repository)
         let societe = try entreprise(repository)
         let negative = PresenceBrouillon(entrepriseID: societe.id, effectif: -1)
-        XCTAssertThrowsError(try repository.enregistrerJournal(projetID: chantier.id, jour: "2026-12-06", brouillon: JournalBrouillon(presences: [negative])))
+        XCTAssertThrowsError(try repository.enregistrerJournal(id: nil, projetID: chantier.id, jour: "2026-12-06", brouillon: JournalBrouillon(presences: [negative])))
         let inconnue = PresenceBrouillon(entrepriseID: UUID(), effectif: 1)
-        XCTAssertThrowsError(try repository.enregistrerJournal(projetID: chantier.id, jour: "2026-12-06", brouillon: JournalBrouillon(presences: [inconnue])))
+        XCTAssertThrowsError(try repository.enregistrerJournal(id: nil, projetID: chantier.id, jour: "2026-12-06", brouillon: JournalBrouillon(presences: [inconnue])))
         let presence = PresenceBrouillon(entrepriseID: societe.id, effectif: 3)
-        XCTAssertThrowsError(try repository.enregistrerJournal(projetID: chantier.id, jour: "2026-12-06", brouillon: JournalBrouillon(presences: [presence, presence])))
-        let journal = try repository.enregistrerJournal(projetID: chantier.id, jour: "2026-12-06", brouillon: JournalBrouillon(presences: [presence]))
-        try repository.enregistrerJournal(projetID: chantier.id, jour: "2026-12-06", brouillon: JournalBrouillon(presences: [PresenceBrouillon(entrepriseID: societe.id, effectif: 0)]))
+        XCTAssertThrowsError(try repository.enregistrerJournal(id: nil, projetID: chantier.id, jour: "2026-12-06", brouillon: JournalBrouillon(presences: [presence, presence])))
+        let journal = try repository.enregistrerJournal(id: nil, projetID: chantier.id, jour: "2026-12-06", brouillon: JournalBrouillon(presences: [presence]))
+        try repository.enregistrerJournal(id: journal.id, projetID: chantier.id, jour: "2026-12-06", brouillon: JournalBrouillon(presences: [PresenceBrouillon(entrepriseID: societe.id, effectif: 0)]))
         let sauvegardees = try repository.listerPresences(journalID: journal.id)
         XCTAssertEqual(sauvegardees.count, 1)
         XCTAssertEqual(sauvegardees.first?.entrepriseID, societe.id)
@@ -117,10 +118,10 @@ final class SiteJournalStoreTests: XCTestCase {
     func testJournalSigneRefuseTouteNouvelleEcriture() throws {
         let (repository, fichiers) = try fixture()
         let chantier = try projet(repository)
-        let journal = try repository.enregistrerJournal(projetID: chantier.id, jour: "2026-12-06", brouillon: JournalBrouillon(travaux: "Original"))
+        let journal = try repository.enregistrerJournal(id: nil, projetID: chantier.id, jour: "2026-12-06", brouillon: JournalBrouillon(travaux: "Original"))
         let signature = try fichiers.conserver(Data([1]), extensionFichier: "signature")
         try repository.signerJournal(id: journal.id, reference: signature)
-        XCTAssertThrowsError(try repository.enregistrerJournal(projetID: chantier.id, jour: "2026-12-06", brouillon: JournalBrouillon(travaux: "Modification")))
+        XCTAssertThrowsError(try repository.enregistrerJournal(id: journal.id, projetID: chantier.id, jour: "2026-12-06", brouillon: JournalBrouillon(travaux: "Modification")))
         XCTAssertThrowsError(try repository.signerJournal(id: journal.id, reference: signature))
         XCTAssertEqual(try repository.journal(projetID: chantier.id, jour: "2026-12-06")?.travaux, "Original")
     }
@@ -129,7 +130,7 @@ final class SiteJournalStoreTests: XCTestCase {
         let (repository, _) = try fixture()
         let chantier = try projet(repository)
         func meteo(_ temperature: Double?, _ pluie: Double?) -> MeteoSaisie {
-            MeteoSaisie(temperature: temperature, precipitations: pluie, description: nil, source: .manuelle, modifieeManuellement: true)
+            MeteoSaisie(temperature: temperature, precipitations: pluie, conditions: nil, source: .manuelle, modifieeManuellement: true)
         }
         XCTAssertFalse(meteo(nil, nil).estIntemperie(pour: chantier))
         XCTAssertFalse(meteo(35, 10).estIntemperie(pour: chantier))

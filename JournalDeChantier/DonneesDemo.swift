@@ -3,7 +3,7 @@ import UIKit
 
 struct MeteoDemoService: MeteoService {
     func obtenir(position: PositionChantier, jour: String, fuseau: String) async throws -> MeteoSaisie {
-        MeteoSaisie(temperature: 8, precipitations: 2, description: "Couvert", source: .api, modifieeManuellement: false)
+        MeteoSaisie(temperature: 8, precipitations: 2, conditions: "Couvert", source: .api, modifieeManuellement: false)
     }
 }
 
@@ -19,9 +19,9 @@ enum DonneesDemo {
             adresse: "100, avenue du Chantier", position: position
         ))
         let jour = JourChantier.cle(pour: date, fuseau: projet.timeZoneIdentifier)
-        try repository.enregistrerJournal(projetID: projet.id, jour: jour, brouillon: JournalBrouillon(
+        try repository.enregistrerJournal(id: nil, projetID: projet.id, jour: jour, brouillon: JournalBrouillon(
             travaux: "Pose des cloisons et contrôle des ouvertures.",
-            meteo: MeteoSaisie(temperature: 8, precipitations: 2, description: "Couvert", source: .manuelle, modifieeManuellement: true),
+            meteo: MeteoSaisie(temperature: 8, precipitations: 2, conditions: "Couvert", source: .manuelle, modifieeManuellement: true),
             presences: [PresenceBrouillon(entrepriseID: entreprise.id, effectif: 8)]
         ))
         for (titre, jours, gravite) in [
@@ -62,7 +62,7 @@ enum DonneesDemo {
                 if let meteo = journal.meteo {
                     entree["meteo"] = [
                         "temperature": valeur(meteo.temperature), "precipitations": valeur(meteo.precipitations),
-                        "conditions": valeur(meteo.description), "source": meteo.source.rawValue,
+                        "conditions": valeur(meteo.conditions), "source": meteo.source.rawValue,
                         "modifieeManuellement": meteo.modifieeManuellement
                     ]
                 }

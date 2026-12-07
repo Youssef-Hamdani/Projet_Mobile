@@ -34,7 +34,7 @@ enum ChantierErreur: LocalizedError {
     func journal(projetID: UUID, jour: String) throws -> JournalChantier?
     func listerJournaux(projetID: UUID) throws -> [JournalChantier]
     func listerPresences(journalID: UUID) throws -> [Presence]
-    @discardableResult func enregistrerJournal(projetID: UUID, jour: String, brouillon: JournalBrouillon) throws -> JournalChantier
+    @discardableResult func enregistrerJournal(id: UUID?, projetID: UUID, jour: String, brouillon: JournalBrouillon) throws -> JournalChantier
     func signerJournal(id: UUID, reference: String) throws
 }
 
@@ -134,7 +134,7 @@ enum ChantierErreur: LocalizedError {
         try context.fetch(FetchDescriptor<Presence>()).filter { $0.journalID == journalID }
     }
 
-    @discardableResult func enregistrerJournal(projetID: UUID, jour: String, brouillon: JournalBrouillon) throws -> JournalChantier {
+    @discardableResult func enregistrerJournal(id: UUID?, projetID: UUID, jour: String, brouillon: JournalBrouillon) throws -> JournalChantier {
         guard try projet(id: projetID) != nil else { throw ChantierErreur.introuvable }
         guard jourValide(jour) else { throw ChantierErreur.champInvalide("jour") }
         let entreprises = try listerEntreprises()
@@ -150,6 +150,11 @@ enum ChantierErreur: LocalizedError {
         }
         let existant = try journal(projetID: projetID, jour: jour)
         if existant?.signatureReference != nil { throw ChantierErreur.journalSigne }
+        if let id {
+            guard existant?.id == id else { throw ChantierErreur.introuvable }
+        } else if existant != nil {
+            throw ChantierErreur.journalDejaExistant
+        }
         let anciennes = try existant.map { try listerPresences(journalID: $0.id) } ?? []
         let modele: JournalChantier
         if let existant {
@@ -173,6 +178,7 @@ enum ChantierErreur: LocalizedError {
         guard modele.signatureReference == nil else { throw ChantierErreur.journalSigne }
         guard fichiers.existe(reference) else { throw ChantierErreur.champInvalide("signature") }
         modele.signatureReference = reference
+        modele.signeLe = .now
         try sauvegarder()
     }
 
@@ -197,8 +203,9 @@ enum ChantierErreur: LocalizedError {
 
     func transitionDeficience(id: UUID, vers: StatutDeficience) throws {
         guard let modele = try context.fetch(FetchDescriptor<Deficience>()).first(where: { $0.id == id }) else { throw ChantierErreur.introuvable }
-        guard (modele.statut == .ouverte && vers == .corrigee) || (modele.statut == .corrigee && vers == .verifiee) else { throw ChantierErreur.transitionInvalide }
+        guard modele.statut.suivant == vers else { throw ChantierErreur.transitionInvalide }
         modele.statut = vers
+        if vers == .corrigee { modele.corrigeeLe = .now }
         try sauvegarder()
     }
 

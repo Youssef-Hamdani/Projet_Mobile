@@ -88,7 +88,7 @@ final class JournalViewModel {
         meteoOriginale = meteo
         temperature = meteo?.temperature.map { String($0) } ?? ""
         precipitations = meteo?.precipitations.map { String($0) } ?? ""
-        conditions = meteo?.description ?? ""
+        conditions = meteo?.conditions ?? ""
     }
 
     func ajouterPresence() {
@@ -109,6 +109,7 @@ final class JournalViewModel {
         do {
             let saisie = try construireMeteo()
             journal = try journaux.enregistrerJournal(
+                id: journal?.id,
                 projetID: projet.id,
                 jour: jour,
                 brouillon: JournalBrouillon(travaux: travaux, meteo: saisie, presences: presences)
@@ -146,13 +147,13 @@ final class JournalViewModel {
         let precipitations = try lireNombre(precipitations, champ: "précipitations")
         let texte = conditions.trimmingCharacters(in: .whitespacesAndNewlines)
         guard temperature != nil || precipitations != nil || !texte.isEmpty else { return nil }
-        let description = texte.isEmpty ? nil : texte
+        let conditions = texte.isEmpty ? nil : texte
         if let original = meteoOriginale,
            original.temperature == temperature, original.precipitations == precipitations,
-           original.description == description {
+           original.conditions == conditions {
             return original
         }
-        return MeteoSaisie(temperature: temperature, precipitations: precipitations, description: description,
+        return MeteoSaisie(temperature: temperature, precipitations: precipitations, conditions: conditions,
                           source: .manuelle, modifieeManuellement: true)
     }
 
