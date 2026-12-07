@@ -6,11 +6,17 @@ repo="${1:-$(gh repo view --json nameWithOwner --jq .nameWithOwner)}"
 screenshots="${SCREENSHOTS:-true}"
 mkdir -p ci-artifacts
 
+known_runs="$(gh run list --repo "$repo" --workflow "iOS CI" --limit 100 --json databaseId --jq '.[].databaseId')"
 gh workflow run "iOS CI" --repo "$repo" -f "capture_screenshots=$screenshots"
 run_id=""
 for _ in {1..12}; do
-  run_id="$(gh run list --repo "$repo" --workflow "iOS CI" --limit 1 --json databaseId --jq '.[0].databaseId // empty')"
-  [[ -n "$run_id" ]] && break
+  while IFS= read -r candidate; do
+    [[ -z "$candidate" ]] && continue
+    if ! grep -Fxq "$candidate" <<< "$known_runs"; then
+      run_id="$candidate"
+      break 2
+    fi
+  done < <(gh run list --repo "$repo" --workflow "iOS CI" --limit 10 --json databaseId --jq '.[].databaseId')
   sleep 2
 done
 test -n "$run_id"
