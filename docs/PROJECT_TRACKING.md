@@ -76,3 +76,7 @@ Mise à jour de statut : utilisez le champ **Status** dans la carte du [projet](
 Après chaque changement, lisez l’état courant avec `gh pr view 29 --repo Youssef-Hamdani/Projet_Mobile` et `gh run view <run-id> --repo Youssef-Hamdani/Projet_Mobile`. Gardez les issues en **In progress** ou **In review** si la CI ou une démonstration requise n’a pas réussi.
 
 Le tableau Trello ne fournissait pas de commentaires ni de checklists sur ces cartes; aucun n’a été omis lors de la migration.
+
+## Dernière vérification macOS
+
+Le commit `2a38ca2` a passé les 14 tests sur iPhone 16 Pro, iOS 18.5 et Xcode 16.4. Le scénario a relu les données et la photo après relance. Le rapport HTML, les captures, l’état JSON exporté et les diagnostics sont associés à la [CI finale du parcours](https://github.com/Youssef-Hamdani/Projet_Mobile/actions/runs/47755260673) et à la [demande d’intégration](https://github.com/Youssef-Hamdani/Projet_Mobile/pull/29). Les vérifications manuelles de localisation, photothèque réelle, météo en direct, toile de signature et partage PDF restent distinctes.

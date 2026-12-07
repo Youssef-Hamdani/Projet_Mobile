@@ -4,6 +4,8 @@ Sources : **É** = `../Projet_IOS_Journal_de_chantier.pdf` (pages imprimées); *
 
 Le prototype initial ne gérait qu’une liste de journaux en mémoire. La branche de développement implémente les flux ci-dessous. Les preuves de compilation et d’exécution sont attachées à la [demande d’intégration](https://github.com/Youssef-Hamdani/Projet_Mobile/pull/29); la mention « implémenté » décrit le code.
 
+Le commit `2a38ca2` a obtenu **14 tests réussis sur 14**. Le scénario UI crée et modifie un projet et une entreprise, enregistre un journal avec présence, corrige puis vérifie la déficience, relance l’application et retrouve la fiche ainsi que sa photo. Le rapport contient aussi trois aperçus synthétiques et le JSON relu depuis le stockage. [Exécution et artefacts](https://github.com/Youssef-Hamdani/Projet_Mobile/actions/runs/47755260673)
+
 ## Obligatoire — énoncé
 
 | Exigence | Source | Implémentation et vérification |
