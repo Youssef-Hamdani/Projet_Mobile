@@ -41,6 +41,8 @@ struct ProjetSectionsView: View {
                 .tabItem { Label("Déficiences", systemImage: "checklist") }
                 .tag(SectionProjet.deficiences)
         }
+            .toolbarBackground(Color(uiColor: .systemGroupedBackground), for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
             .navigationBarBackButtonHidden(section == .journal && journal.aDesModifications)
             .toolbar {
                 if section == .journal && journal.aDesModifications {

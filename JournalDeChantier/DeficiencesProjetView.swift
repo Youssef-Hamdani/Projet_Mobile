@@ -36,20 +36,24 @@ struct DeficiencesProjetView: View {
     var body: some View {
         List {
             Section {
+                Button("Ajouter une déficience", systemImage: "plus.circle") { creation = true }
+                    .accessibilityIdentifier("addDeficiencyButton")
+                TextField("Rechercher une déficience", text: $recherche)
+                    .accessibilityIdentifier("searchDeficienciesField")
                 DisclosureGroup(isExpanded: $filtresOuverts) {
-                Picker("Statut", selection: $statut) {
-                    Text("Tous").tag(StatutDeficience?.none)
-                    ForEach(StatutDeficience.allCases, id: \.self) { Text(libelle($0)).tag(Optional($0)) }
-                }
-                Picker("Gravité", selection: $gravite) {
-                    Text("Toutes").tag(GraviteDeficience?.none)
-                    ForEach(GraviteDeficience.allCases, id: \.self) { Text(libelle($0)).tag(Optional($0)) }
-                }
-                Picker("Entreprise", selection: $entrepriseID) {
-                    Text("Toutes").tag(UUID?.none)
-                    ForEach(compagnies, id: \.id) { Text($0.nom).tag(Optional($0.id)) }
-                }
-                Toggle("En retard seulement", isOn: $retardSeulement)
+                    Picker("Statut", selection: $statut) {
+                        Text("Tous").tag(StatutDeficience?.none)
+                        ForEach(StatutDeficience.allCases, id: \.self) { Text(libelle($0)).tag(Optional($0)) }
+                    }
+                    Picker("Gravité", selection: $gravite) {
+                        Text("Toutes").tag(GraviteDeficience?.none)
+                        ForEach(GraviteDeficience.allCases, id: \.self) { Text(libelle($0)).tag(Optional($0)) }
+                    }
+                    Picker("Entreprise", selection: $entrepriseID) {
+                        Text("Toutes").tag(UUID?.none)
+                        ForEach(compagnies, id: \.id) { Text($0.nom).tag(Optional($0.id)) }
+                    }
+                    Toggle("En retard seulement", isOn: $retardSeulement)
                 } label: {
                     Label("Filtres", systemImage: "line.3.horizontal.decrease")
                 }
@@ -75,13 +79,7 @@ struct DeficiencesProjetView: View {
                 }
             }
         }
-        .searchable(text: $recherche, prompt: "Rechercher une déficience")
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button("Ajouter une déficience", systemImage: "plus") { creation = true }
-                    .accessibilityIdentifier("addDeficiencyButton")
-            }
-        }
+        .scrollDismissesKeyboard(.interactively)
         .sheet(isPresented: $creation) {
             FormulaireDeficience(projet: projet, repository: deficiences, compagnies: compagnies, fichiers: fichiers, maintenant: maintenant, modeDemo: modeDemo, apresSauvegarde: charger)
         }

@@ -302,6 +302,7 @@ struct JournalProjetView: View {
                 }
             }
         }
+        .contentMargins(.top, 56, for: .scrollContent)
         .scrollDismissesKeyboard(.interactively)
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {

@@ -91,7 +91,9 @@ final class JournalDeChantierUITests: XCTestCase {
         capture("03-journal-enregistre")
 
         app.tabBars.buttons["Déficiences"].tap()
-        app.buttons["addDeficiencyButton"].tap()
+        let ajouterDeficience = app.buttons["addDeficiencyButton"]
+        XCTAssertTrue(ajouterDeficience.waitForExistence(timeout: 5))
+        ajouterDeficience.tap()
         saisir(app.textFields["deficiencyTitleField"], "Défaut UI")
         saisir(app.descendants(matching: .any)["deficiencyDescriptionField"], "Description du défaut")
         app.buttons["deficiencyCompanyPicker"].tap()
