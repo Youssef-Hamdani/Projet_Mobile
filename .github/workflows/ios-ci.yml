@@ -59,14 +59,14 @@ jobs:
             jobs="$(gh api --paginate --slurp "/repos/${GITHUB_REPOSITORY}/actions/runs/${run_id}/jobs?per_page=100")"
             minutes="$(jq '
               [ .[].jobs[]
-                | select(.name == "iOS build, tests & optional screenshots")
+                | select(.name == "iOS build, tests & optional screenshots" or (.name | endswith(" / iOS build, tests & optional screenshots")))
                 | select(.status == "completed" and .started_at != null and .completed_at != null)
                 | (((.completed_at | fromdateiso8601) - (.started_at | fromdateiso8601)) / 60 | ceil)
               ] | add // 0
             ' <<< "$jobs")"
             used=$((used + minutes))
           done < <(jq -r --arg month "$current_month" '
-            .[].workflow_runs[] | select(.name == "iOS CI" and .status == "completed" and (.created_at | startswith($month))) | .id
+            .[].workflow_runs[] | select((.name == "iOS CI" or .name == "iOS Device IPA") and .status == "completed" and (.created_at | startswith($month))) | .id
           ' <<< "$runs")
           if (( used + MAX_NEXT_RUN_MINUTES <= MACOS_BUDGET_MINUTES )); then allowed=true; else allowed=false; fi
           echo "used_minutes=$used" >> "$GITHUB_OUTPUT"
@@ -107,7 +107,7 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Select a current iPhone simulator
-        if: ${{ !(github.ref_name == 'ci/unsigned-iphone' && inputs.mode == 'build') }}
+        if: ${{ inputs.mode != 'device' }}
         run: |
           set -euo pipefail
           SIMULATOR_ID="$(xcrun simctl list devices available -j | python3 -c 'import json, sys; data = json.load(sys.stdin); print(next(device["udid"] for devices in data["devices"].values() for device in devices if device.get("isAvailable") and device["name"].startswith("iPhone")))')"
@@ -115,7 +115,7 @@ jobs:
           echo "SIMULATOR_ID=$SIMULATOR_ID" >> "$GITHUB_ENV"
       - name: Build and test once
         id: build_test
-        if: ${{ !(github.ref_name == 'ci/unsigned-iphone' && inputs.mode == 'build') }}
+        if: ${{ inputs.mode != 'device' }}
         run: |
           set -euo pipefail
           case "$CI_MODE" in build|test|demo) ;; *) echo "Invalid mode: $CI_MODE" >&2; exit 1;; esac
@@ -142,7 +142,7 @@ jobs:
             "${result_args[@]}" \
             2>&1 | tee xcodebuild.log
       - name: Build unsigned iPhone IPA
-        if: ${{ github.ref_name == 'ci/unsigned-iphone' && inputs.mode == 'build' }}
+        if: ${{ inputs.mode == 'device' }}
         run: |
           set -euo pipefail
           xcodebuild -project JournalDeChantier.xcodeproj -scheme JournalDeChantier -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath DeviceBuild CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build 2>&1 | tee xcodebuild.log
@@ -155,9 +155,9 @@ jobs:
           mkdir -p Payload
           cp -R "$app" Payload/
           zip -qry JournalDeChantier-unsigned.ipa Payload
-          unzip -l JournalDeChantier-unsigned.ipa | grep -q 'Payload/JournalDeChantier.app/Info.plist'
+          unzip -l JournalDeChantier-unsigned.ipa | grep 'Payload/JournalDeChantier.app/Info.plist' >/dev/null
       - name: Upload unsigned iPhone IPA
-        if: ${{ success() && github.ref_name == 'ci/unsigned-iphone' && inputs.mode == 'build' }}
+        if: ${{ success() && inputs.mode == 'device' }}
         uses: actions/upload-artifact@v4
         with:
           name: journal-unsigned-iphone-${{ github.run_id }}
@@ -165,13 +165,13 @@ jobs:
           if-no-files-found: error
           retention-days: 7
       - name: Extract requested screenshots
-        if: always() && env.CI_MODE != 'build' && env.CAPTURE_SCREENSHOTS == '1'
+        if: always() && env.CI_MODE != 'build' && env.CI_MODE != 'device' && env.CAPTURE_SCREENSHOTS == '1'
         run: |
           [[ -d TestResults.xcresult ]] || exit 0
           mkdir -p screenshots
           xcrun xcresulttool export attachments --path TestResults.xcresult --output-path screenshots
       - name: Upload screenshots for one day
-        if: always() && env.CI_MODE != 'build' && env.CAPTURE_SCREENSHOTS == '1'
+        if: always() && env.CI_MODE != 'build' && env.CI_MODE != 'device' && env.CAPTURE_SCREENSHOTS == '1'
         uses: actions/upload-artifact@v4
         with:
           name: journal-screenshots-${{ github.run_id }}
