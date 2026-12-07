@@ -109,10 +109,25 @@ final class SiteJournalStoreTests: XCTestCase {
         let second = try repository.creerDeficience(projetID: chantier.id, brouillon: brouillon)
         XCTAssertEqual(premier.numeroAffiche, "D-001")
         XCTAssertEqual(second.numeroAffiche, "D-002")
-        repository.context.delete(second)
-        try repository.context.save()
+        try repository.supprimerDeficience(id: second.id)
+        XCTAssertTrue(fichiers.existe(photo))
         let suivant = try repository.creerDeficience(projetID: chantier.id, brouillon: brouillon)
         XCTAssertEqual(suivant.numeroAffiche, "D-003")
+    }
+
+    func testFuseauModifiableSansRenommerLeJourSauvegarde() throws {
+        let (repository, _) = try fixture()
+        let chantier = try projet(repository)
+        let instant = try XCTUnwrap(ISO8601DateFormatter().date(from: "2026-11-02T04:30:00Z"))
+        let initial = JourChantier.cle(pour: instant, fuseau: chantier.timeZoneIdentifier)
+        XCTAssertEqual(initial, "2026-11-01")
+        let journal = try repository.enregistrerJournal(id: nil, projetID: chantier.id, jour: initial, brouillon: .init())
+        try repository.enregistrerProjet(id: chantier.id, brouillon: ProjetBrouillon(
+            numero: chantier.numero, nom: chantier.nom, client: chantier.client, adresse: chantier.adresse,
+            timeZoneIdentifier: "Europe/Paris"
+        ))
+        XCTAssertEqual(JourChantier.cle(pour: instant, fuseau: chantier.timeZoneIdentifier), "2026-11-02")
+        XCTAssertEqual(try repository.journal(projetID: chantier.id, jour: initial)?.id, journal.id)
     }
 
     func testJournalSigneRefuseTouteNouvelleEcriture() throws {

@@ -98,6 +98,11 @@ jobs:
             echo '### Toolchain'
             echo '```'
             xcodebuild -version
+            for app in /Applications/Xcode*.app; do
+              [[ -d "$app" ]] || continue
+              version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist" || echo unknown)"
+              printf '%s  %s\n' "$version" "$app"
+            done
             xcrun simctl list runtimes
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
@@ -112,11 +117,20 @@ jobs:
         run: |
           set -euo pipefail
           case "$CI_MODE" in build|test|demo) ;; *) echo "Invalid mode: $CI_MODE" >&2; exit 1;; esac
-          xcrun simctl boot "$SIMULATOR_ID" || true
-          xcrun simctl bootstatus "$SIMULATOR_ID" -b
           action=test
           result_args=(-resultBundlePath TestResults.xcresult)
-          if [[ "$CI_MODE" == build ]]; then action=build; result_args=(); fi
+          if [[ "$CI_MODE" == build ]]; then
+            action=build
+            result_args=()
+          else
+            xcrun simctl boot "$SIMULATOR_ID" || true
+            xcrun simctl bootstatus "$SIMULATOR_ID" -b
+            if [[ "$CI_MODE" == demo ]]; then
+              xcrun simctl status_bar "$SIMULATOR_ID" override --time "9:41" --dataNetwork wifi \
+                --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 \
+                --batteryState unplugged --batteryLevel 100 || true
+            fi
+          fi
           xcodebuild "$action" \
             -project JournalDeChantier.xcodeproj \
             -scheme JournalDeChantier \
@@ -124,7 +138,7 @@ jobs:
             -parallel-testing-enabled NO \
             -destination-timeout 60 \
             "${result_args[@]}" \
-            | tee xcodebuild.log
+            2>&1 | tee xcodebuild.log
       - name: Extract requested screenshots
         if: always() && env.CI_MODE != 'build' && env.CAPTURE_SCREENSHOTS == '1'
         run: |

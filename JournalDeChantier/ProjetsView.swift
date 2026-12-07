@@ -99,6 +99,7 @@ private struct ProjetDestination: View {
                     .background(.bar)
                     }
                     .navigationTitle(projet.nom)
+                    .navigationBarTitleDisplayMode(.inline)
                     .toolbar {
                         ToolbarItem(placement: .topBarTrailing) {
                             Button("Modifier le projet", systemImage: "pencil") { modification = true }.accessibilityIdentifier("editProjectButton")

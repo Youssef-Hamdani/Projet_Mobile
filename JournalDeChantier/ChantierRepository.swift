@@ -42,6 +42,7 @@ enum ChantierErreur: LocalizedError {
     func listerDeficiences(projetID: UUID) throws -> [Deficience]
     @discardableResult func creerDeficience(projetID: UUID, brouillon: DeficienceBrouillon) throws -> Deficience
     func transitionDeficience(id: UUID, vers: StatutDeficience) throws
+    func supprimerDeficience(id: UUID) throws
 }
 
 @MainActor final class SwiftDataChantierRepository: ProjetRepository, EntrepriseRepository, JournalRepository, DeficienceRepository {
@@ -207,6 +208,18 @@ enum ChantierErreur: LocalizedError {
         modele.statut = vers
         if vers == .corrigee { modele.corrigeeLe = .now }
         try sauvegarder()
+    }
+
+    func supprimerDeficience(id: UUID) throws {
+        let fiches = try context.fetch(FetchDescriptor<Deficience>())
+        guard let fiche = fiches.first(where: { $0.id == id }) else { throw ChantierErreur.introuvable }
+        let referencesConservees = Set(fiches.lazy.filter { $0.id != id }.flatMap(\.photoReferences))
+        let fichiersASupprimer = fiche.photoReferences.filter { !referencesConservees.contains($0) }
+        context.delete(fiche)
+        try sauvegarder()
+        for reference in fichiersASupprimer {
+            fichiers.supprimer(reference)
+        }
     }
 
     private func jourValide(_ jour: String) -> Bool {

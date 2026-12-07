@@ -108,8 +108,10 @@ private struct DetailDeficience: View {
     let fichiers: FichiersChantier
     let maintenant: Date
     let actualiserListe: () -> Void
+    @Environment(\.dismiss) private var fermer
     @State private var item: Deficience?
     @State private var erreur: String?
+    @State private var confirmeSuppression = false
 
     var body: some View {
         Group {
@@ -117,6 +119,10 @@ private struct DetailDeficience: View {
                 List {
                     Section("État") {
                         LabeledContent("Statut", value: libelle(item.statut))
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel("Statut")
+                            .accessibilityValue(libelle(item.statut))
+                            .accessibilityIdentifier("deficiencyStatus")
                         LabeledContent("Gravité", value: libelle(item.gravite))
                         if item.estEnRetard(a: maintenant, fuseau: projet.timeZoneIdentifier) { Text("En retard").foregroundStyle(.red) }
                         if let prochain = item.statut.suivant {
@@ -137,6 +143,10 @@ private struct DetailDeficience: View {
                             } else { Text("Photo indisponible").foregroundStyle(.secondary) }
                         }
                     }
+                    Section {
+                        Button("Supprimer la déficience", role: .destructive) { confirmeSuppression = true }
+                            .accessibilityIdentifier("deleteDeficiencyButton")
+                    }
                 }.navigationTitle("\(item.numeroAffiche) · \(item.titre)").navigationBarTitleDisplayMode(.inline)
             } else { ContentUnavailableView("Déficience introuvable", systemImage: "exclamationmark.circle") }
         }
@@ -144,6 +154,19 @@ private struct DetailDeficience: View {
         .alert("Une erreur est survenue", isPresented: Binding(get: { erreur != nil }, set: { if !$0 { erreur = nil } })) {
             Button("OK", role: .cancel) { erreur = nil }
         } message: { Text(erreur ?? "") }
+        .confirmationDialog("Supprimer la déficience ?", isPresented: $confirmeSuppression, titleVisibility: .visible) {
+            Button("Supprimer", role: .destructive) {
+                do {
+                    try repository.supprimerDeficience(id: id)
+                    actualiserListe()
+                    fermer()
+                } catch {
+                    erreur = error.localizedDescription
+                }
+            }
+        } message: {
+            Text("Son numéro ne sera pas réutilisé.")
+        }
     }
     private var fuseau: TimeZone { TimeZone(identifier: projet.timeZoneIdentifier) ?? .current }
     private func charger() {

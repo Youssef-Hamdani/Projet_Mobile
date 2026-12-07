@@ -166,9 +166,12 @@ final class JournalViewModel {
 }
 
 struct JournalProjetView: View {
+    private enum Champ: Hashable { case temperature, precipitations, conditions, travaux }
+
     @State var modele: JournalViewModel
     @State private var signatureOuverte = false
     @State private var dessin = PKDrawing()
+    @FocusState private var champActif: Champ?
 
     var body: some View {
         @Bindable var modele = modele
@@ -184,13 +187,25 @@ struct JournalProjetView: View {
             }
             Group {
                 Section("Météo") {
-                    TextField("Température (°C)", text: $modele.temperature)
-                        .keyboardType(.numbersAndPunctuation)
-                        .accessibilityIdentifier("journalTemperatureField")
-                    TextField("Précipitations (mm)", text: $modele.precipitations)
-                        .keyboardType(.decimalPad)
-                        .accessibilityIdentifier("journalPrecipitationField")
-                    TextField("Conditions", text: $modele.conditions)
+                    LabeledContent("Température (°C)") {
+                        TextField("À renseigner", text: $modele.temperature)
+                            .keyboardType(.numbersAndPunctuation)
+                            .focused($champActif, equals: .temperature)
+                            .multilineTextAlignment(.trailing)
+                            .accessibilityIdentifier("journalTemperatureField")
+                    }
+                    LabeledContent("Précipitations (mm)") {
+                        TextField("À renseigner", text: $modele.precipitations)
+                            .keyboardType(.decimalPad)
+                            .focused($champActif, equals: .precipitations)
+                            .multilineTextAlignment(.trailing)
+                            .accessibilityIdentifier("journalPrecipitationField")
+                    }
+                    LabeledContent("Conditions") {
+                        TextField("À renseigner", text: $modele.conditions)
+                            .focused($champActif, equals: .conditions)
+                            .multilineTextAlignment(.trailing)
+                    }
                     if modele.projet.position != nil && !modele.verrouille {
                         Button("Actualiser la météo", systemImage: "cloud.sun") {
                             Task { await modele.recupererMeteo() }
@@ -227,6 +242,7 @@ struct JournalProjetView: View {
                 Section("Travaux réalisés") {
                     TextField("Décrire les interventions du jour…", text: $modele.travaux, axis: .vertical)
                         .lineLimit(3...8)
+                        .focused($champActif, equals: .travaux)
                         .accessibilityIdentifier("journalWorksField")
                 }
             }
@@ -239,7 +255,10 @@ struct JournalProjetView: View {
             }
             if !modele.verrouille && modele.charge {
                 Section {
-                    Button("Enregistrer le brouillon") { modele.enregistrer() }
+                    Button("Enregistrer le brouillon") {
+                        champActif = nil
+                        modele.enregistrer()
+                    }
                         .accessibilityIdentifier("saveJournalButton")
                     if modele.journal != nil {
                         Button("Signer et verrouiller le journal", systemImage: "signature") {
@@ -249,6 +268,13 @@ struct JournalProjetView: View {
                         .accessibilityIdentifier("signJournalButton")
                     }
                 }
+            }
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("Terminé") { champActif = nil }
             }
         }
         .environment(\.timeZone, TimeZone(identifier: modele.projet.timeZoneIdentifier) ?? .gmt)

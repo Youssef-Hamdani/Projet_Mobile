@@ -30,6 +30,13 @@ final class JournalDeChantierUITests: XCTestCase {
         XCTAssertTrue(element.waitForExistence(timeout: 5))
     }
 
+    private func attendreStatut(_ statut: String, dans app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let ligneStatut = app.descendants(matching: .any)["deficiencyStatus"]
+        let attendu = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == true AND value == %@", statut),
+                                                object: ligneStatut)
+        XCTAssertEqual(XCTWaiter.wait(for: [attendu], timeout: 8), .completed, file: file, line: line)
+    }
+
     func testCreationModificationEtPersistanceSurDisqueIsole() {
         let app = XCUIApplication()
         app.launchArguments = ["--demo", "--reset-demo"]
@@ -57,6 +64,7 @@ final class JournalDeChantierUITests: XCTestCase {
         remplacer(app.textFields["companyTradeField"], par: "Électricité")
         app.buttons["saveCompanyButton"].tap()
         XCTAssertTrue(app.staticTexts["Électricité"].waitForExistence(timeout: 10))
+        capture("02-entreprises")
         app.buttons["Fermer"].tap()
 
         app.staticTexts["Projet UI"].tap()
@@ -101,8 +109,10 @@ final class JournalDeChantierUITests: XCTestCase {
         let avancer = app.buttons["advanceDeficiencyStatusButton"]
         XCTAssertTrue(avancer.waitForExistence(timeout: 10))
         avancer.tap()
-        XCTAssertTrue(app.staticTexts["Corrigée"].waitForExistence(timeout: 10))
+        attendreStatut("Corrigée", dans: app)
         capture("04-deficience-corrigee")
+        avancer.tap()
+        attendreStatut("Vérifiée", dans: app)
 
         app.terminate()
         app.launchArguments = ["--demo"]
@@ -122,7 +132,8 @@ final class JournalDeChantierUITests: XCTestCase {
         XCTAssertEqual(travauxRelus.value as? String, "Travaux UI persistés")
         app.buttons["Déficiences"].tap()
         XCTAssertTrue(app.staticTexts["D-001 · Défaut UI"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Corrigée")).firstMatch.exists)
+        app.staticTexts["D-001 · Défaut UI"].tap()
+        attendreStatut("Vérifiée", dans: app)
         capture("05-apres-relancement")
         app.terminate()
         app.launchArguments = ["--demo", "--export-demo"]
