@@ -107,6 +107,7 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Select a current iPhone simulator
+        if: ${{ !(github.ref_name == 'ci/unsigned-iphone' && inputs.mode == 'build') }}
         run: |
           set -euo pipefail
           SIMULATOR_ID="$(xcrun simctl list devices available -j | python3 -c 'import json, sys; data = json.load(sys.stdin); print(next(device["udid"] for devices in data["devices"].values() for device in devices if device.get("isAvailable") and device["name"].startswith("iPhone")))')"
@@ -114,6 +115,7 @@ jobs:
           echo "SIMULATOR_ID=$SIMULATOR_ID" >> "$GITHUB_ENV"
       - name: Build and test once
         id: build_test
+        if: ${{ !(github.ref_name == 'ci/unsigned-iphone' && inputs.mode == 'build') }}
         run: |
           set -euo pipefail
           case "$CI_MODE" in build|test|demo) ;; *) echo "Invalid mode: $CI_MODE" >&2; exit 1;; esac
@@ -139,6 +141,29 @@ jobs:
             -destination-timeout 60 \
             "${result_args[@]}" \
             2>&1 | tee xcodebuild.log
+      - name: Build unsigned iPhone IPA
+        if: ${{ github.ref_name == 'ci/unsigned-iphone' && inputs.mode == 'build' }}
+        run: |
+          set -euo pipefail
+          xcodebuild -project JournalDeChantier.xcodeproj -scheme JournalDeChantier -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath DeviceBuild CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build 2>&1 | tee xcodebuild.log
+          app="DeviceBuild/Build/Products/Release-iphoneos/JournalDeChantier.app"
+          test -d "$app"
+          executable="$app/$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$app/Info.plist")"
+          file "$executable"
+          lipo -archs "$executable" | grep -qw arm64
+          otool -l "$executable" | grep -A 4 LC_BUILD_VERSION
+          mkdir -p Payload
+          cp -R "$app" Payload/
+          zip -qry JournalDeChantier-unsigned.ipa Payload
+          unzip -l JournalDeChantier-unsigned.ipa | grep -q 'Payload/JournalDeChantier.app/Info.plist'
+      - name: Upload unsigned iPhone IPA
+        if: ${{ success() && github.ref_name == 'ci/unsigned-iphone' && inputs.mode == 'build' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: journal-unsigned-iphone-${{ github.run_id }}
+          path: JournalDeChantier-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 7
       - name: Extract requested screenshots
         if: always() && env.CI_MODE != 'build' && env.CAPTURE_SCREENSHOTS == '1'
         run: |
