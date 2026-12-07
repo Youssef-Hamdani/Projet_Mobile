@@ -174,7 +174,10 @@ final class TableauProjetViewModel {
             let service = RapportPDFService()
             let sousTitre = "\(projet.numero) · \(projet.nom)\nClient : \(projet.client)\nAdresse : \(projet.adresse)"
             if quotidien {
-                guard let journal = listeJournaux.first(where: { $0.id == journalID }) else { return }
+                guard let journal = listeJournaux.first(where: { $0.id == journalID }) else {
+                    erreur = "Choisissez un journal enregistré."
+                    return
+                }
                 let presences = try journaux.listerPresences(journalID: journal.id)
                 var blocs: [RapportPDFService.Bloc] = [
                     .rubrique("\(journal.jour) · \(journal.signatureReference == nil ? "Brouillon" : "Signé")"),
@@ -270,11 +273,9 @@ private struct TableauProjetView: View {
     let ouvrirDeficiences: () -> Void
     @State private var modele = TableauProjetViewModel()
     @State private var rapportOuvert = false
-    @State private var apercuPDF: URL?
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        @Bindable var modele = modele
         TimelineView(.everyMinute) { contexte in
             let indicateurs = IndicateursChantier(projet: projet, journaux: modele.listeJournaux,
                                                  deficiences: modele.listeDeficiences, date: dateFixe ?? contexte.date)
@@ -291,34 +292,9 @@ private struct TableauProjetView: View {
         .onChange(of: visible) { _, active in if active { actualiser() } }
         .onChange(of: scenePhase) { _, phase in if phase == .active { actualiser() } }
         .sheet(isPresented: $rapportOuvert) {
-            NavigationStack {
-                Form {
-                    Picker("Journal", selection: $modele.journalID) {
-                        if modele.listeJournaux.isEmpty { Text("Aucun").tag(UUID?.none) }
-                        ForEach(modele.listeJournaux, id: \.id) { journal in
-                            Text(journal.jour).tag(Optional(journal.id))
-                        }
-                    }
-                    Button("Préparer le journal PDF") {
-                        modele.preparerRapport(projet: projet, journaux: journaux, entreprises: entreprises,
-                                               fichiers: fichiers, quotidien: true)
-                    }
-                    .disabled(modele.journalID == nil)
-                    Button("Préparer la liste des déficiences PDF") {
-                        modele.preparerRapport(projet: projet, journaux: journaux, entreprises: entreprises,
-                                               fichiers: fichiers, quotidien: false)
-                    }
-                    if let url = modele.urlRapport {
-                        Button("Afficher le PDF", systemImage: "doc.text.magnifyingglass") { apercuPDF = url }
-                        ShareLink(item: url) { Label("Partager le PDF", systemImage: "square.and.arrow.up") }
-                    }
-                    if let erreur = modele.erreur { Text(erreur).foregroundStyle(.red) }
-                }
-                .navigationTitle("Rapports PDF")
-                .quickLookPreview($apercuPDF)
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) { Button("Fermer") { rapportOuvert = false } }
-                }
+            RapportsProjetView(modele: modele) { quotidien in
+                modele.preparerRapport(projet: projet, journaux: journaux, entreprises: entreprises,
+                                       fichiers: fichiers, quotidien: quotidien)
             }
         }
         .alert("Chargement impossible", isPresented: Binding(
@@ -329,6 +305,115 @@ private struct TableauProjetView: View {
 
     private func actualiser() {
         modele.actualiser(projet: projet, journaux: journaux, deficiences: deficiences)
+    }
+}
+
+private struct RapportsProjetView: View {
+    private enum Rapport {
+        case journal, deficiences
+
+        var titre: String {
+            switch self {
+            case .journal: "Préparer le journal PDF"
+            case .deficiences: "Préparer les déficiences en PDF"
+            }
+        }
+
+        var confirmation: String {
+            switch self {
+            case .journal: "Journal PDF prêt"
+            case .deficiences: "Rapport des déficiences prêt"
+            }
+        }
+    }
+
+    @Bindable var modele: TableauProjetViewModel
+    let preparer: (Bool) -> Void
+    @Environment(\.dismiss) private var fermer
+    @State private var preparation: Rapport?
+    @State private var rapportPret: Rapport?
+    @State private var apercuPDF: URL?
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Picker("Journal", selection: $modele.journalID) {
+                        if modele.listeJournaux.isEmpty { Text("Aucun").tag(UUID?.none) }
+                        ForEach(modele.listeJournaux, id: \.id) { journal in
+                            Text(journal.jour).tag(Optional(journal.id))
+                        }
+                    }
+                    .disabled(preparation != nil)
+                    bouton(.journal, symbole: "doc.text")
+                        .buttonStyle(.borderedProminent)
+                        .disabled(modele.journalID == nil || preparation != nil)
+                        .accessibilityIdentifier("prepareJournalPDFButton")
+                }
+                Section {
+                    bouton(.deficiences, symbole: "checklist")
+                        .buttonStyle(.bordered)
+                        .disabled(preparation != nil)
+                        .accessibilityIdentifier("prepareDeficienciesPDFButton")
+                }
+
+                if let rapportPret, let url = modele.urlRapport {
+                    Section {
+                        Label(rapportPret.confirmation, systemImage: "checkmark.circle.fill")
+                            .font(.headline)
+                            .foregroundStyle(.green)
+                            .accessibilityIdentifier("pdfReadyStatus")
+                        Button("Afficher le PDF", systemImage: "doc.text.magnifyingglass") { apercuPDF = url }
+                            .accessibilityIdentifier("openPDFButton")
+                        ShareLink(item: url) { Label("Partager le PDF", systemImage: "square.and.arrow.up") }
+                    }
+                } else if preparation == nil, let erreur = modele.erreur {
+                    Section {
+                        Label(erreur, systemImage: "exclamationmark.circle").foregroundStyle(.red)
+                    }
+                }
+            }
+            .navigationTitle("Rapports PDF")
+            .navigationBarTitleDisplayMode(.inline)
+            .quickLookPreview($apercuPDF)
+            .sensoryFeedback(.success, trigger: modele.urlRapport) { _, url in url != nil }
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Fermer") { fermer() } }
+            }
+            .onChange(of: modele.journalID) {
+                if rapportPret == .journal {
+                    rapportPret = nil
+                    modele.urlRapport = nil
+                }
+            }
+            .task(id: preparation) {
+                guard let rapport = preparation else { return }
+                // Laisser SwiftUI afficher la progression avant le rendu UIKit synchrone.
+                try? await Task.sleep(for: .milliseconds(60))
+                guard !Task.isCancelled else { return }
+                preparer(rapport == .journal)
+                rapportPret = modele.urlRapport == nil ? nil : rapport
+                preparation = nil
+            }
+        }
+    }
+
+    private func bouton(_ rapport: Rapport, symbole: String) -> some View {
+        Button {
+            rapportPret = nil
+            modele.urlRapport = nil
+            preparation = rapport
+        } label: {
+            HStack {
+                if preparation == rapport {
+                    ProgressView().tint(rapport == .journal ? .white : .accentColor)
+                    Text("Préparation du PDF…")
+                } else {
+                    Label(rapport.titre, systemImage: symbole)
+                }
+            }
+            .frame(maxWidth: .infinity, minHeight: 36)
+        }
     }
 }
 

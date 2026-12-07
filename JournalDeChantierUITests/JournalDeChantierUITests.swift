@@ -208,6 +208,29 @@ final class JournalDeChantierUITests: XCTestCase {
         capture("preview-apercu")
     }
 
+    func testPreparationDesDeuxRapportsDonneUnResultatVisible() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--preview", "apercu"]
+        app.launch()
+        let rapports = app.buttons["quickReportsButton"]
+        rendreVisible(rapports, dans: app)
+        rapports.tap()
+
+        let statut = app.staticTexts["pdfReadyStatus"]
+        let ouvrir = app.buttons["openPDFButton"]
+        XCTAssertFalse(ouvrir.exists)
+        app.buttons["prepareJournalPDFButton"].tap()
+        XCTAssertTrue(statut.waitForExistence(timeout: 10))
+        XCTAssertTrue(statut.label.contains("Journal PDF prêt"))
+        XCTAssertTrue(ouvrir.exists)
+        capture("rapport-journal-pret")
+
+        app.buttons["prepareDeficienciesPDFButton"].tap()
+        let confirmation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@", "Rapport des déficiences prêt"), object: statut)
+        XCTAssertEqual(XCTWaiter.wait(for: [confirmation], timeout: 10), .completed)
+        XCTAssertTrue(ouvrir.exists)
+    }
+
     func testJournalFixture() {
         let app = XCUIApplication()
         app.launchArguments = ["--preview", "journal"]
