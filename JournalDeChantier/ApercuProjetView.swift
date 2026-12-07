@@ -62,7 +62,7 @@ struct ApercuProjetView: View {
         VStack(alignment: .leading, spacing: 5) {
             Text(valeur, format: .number).font(.title.bold()).monospacedDigit().foregroundStyle(couleur)
             Text(titre).font(.subheadline).foregroundStyle(.secondary)
-                .lineLimit(tailleTexte.isAccessibilitySize ? nil : 2, reservesSpace: !tailleTexte.isAccessibilitySize)
+                .frame(minHeight: tailleTexte.isAccessibilitySize ? nil : 42, alignment: .topLeading)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding()
