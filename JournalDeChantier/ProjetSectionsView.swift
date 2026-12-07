@@ -203,9 +203,13 @@ final class TableauProjetViewModel {
                        let donnees = try? Data(contentsOf: fichiers.url(reference)),
                        let dessin = try? PKDrawing(data: donnees), !dessin.bounds.isEmpty {
                         let echelle = min(2, 950 / max(dessin.bounds.width, dessin.bounds.height))
+                        let tracésNoirs = dessin.strokes.map { trace in
+                            PKStroke(ink: PKInk(trace.ink.inkType, color: .black),
+                                     path: trace.path, transform: trace.transform, mask: trace.mask)
+                        }
                         UITraitCollection(userInterfaceStyle: .light).performAsCurrent {
-                            let image = dessin.image(from: dessin.bounds.insetBy(dx: -3, dy: -3), scale: echelle)
-                                .withTintColor(.black, renderingMode: .alwaysOriginal)
+                            let image = PKDrawing(strokes: tracésNoirs)
+                                .image(from: dessin.bounds.insetBy(dx: -3, dy: -3), scale: echelle)
                             blocs.append(.image(image, legende: legende, hauteurMaximale: 90))
                         }
                     } else {

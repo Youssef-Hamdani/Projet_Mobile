@@ -261,6 +261,7 @@ final class SiteJournalStoreTests: XCTestCase {
                     pixels[pixel] < 12 && pixels[pixel + 1] < 12 && pixels[pixel + 2] < 12
                 }.count
                 XCTAssertGreaterThan(pixelsNoirs, 15, "L’encre de la signature doit être visible sur la page.")
+                XCTAssertLessThan(pixelsNoirs, 700, "Le fond de l’image ne doit pas masquer le tracé.")
             } else {
                 XCTAssertTrue(contenu.contains("D-001"))
                 XCTAssertTrue(contenu.contains("Photo 1"))

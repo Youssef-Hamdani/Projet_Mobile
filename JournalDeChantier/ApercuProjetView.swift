@@ -44,7 +44,7 @@ struct ApercuProjetView: View {
                         indicateur("Déficiences ouvertes", valeur: ouvertes, couleur: .primary)
                         indicateur("En retard", valeur: enRetard, couleur: enRetard > 0 ? .red : .primary)
                     }
-                    Label("\(intemperies) jour(s) d’intempéries", systemImage: "cloud.rain")
+                    Label(intemperies == 1 ? "1 jour d’intempéries" : "\(intemperies) jours d’intempéries", systemImage: "cloud.rain")
                         .font(.subheadline).foregroundStyle(.secondary)
                 }
                 Text("Accès rapide").font(.title3.bold()).accessibilityAddTraits(.isHeader)
@@ -62,6 +62,7 @@ struct ApercuProjetView: View {
         VStack(alignment: .leading, spacing: 5) {
             Text(valeur, format: .number).font(.title.bold()).monospacedDigit().foregroundStyle(couleur)
             Text(titre).font(.subheadline).foregroundStyle(.secondary)
+                .lineLimit(tailleTexte.isAccessibilitySize ? nil : 2, reservesSpace: !tailleTexte.isAccessibilitySize)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding()
