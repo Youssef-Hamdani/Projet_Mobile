@@ -140,6 +140,7 @@ private struct DetailDeficience: View {
                         ForEach(item.photoReferences, id: \.self) { reference in
                             if let image = UIImage(contentsOfFile: fichiers.url(reference).path) {
                                 Image(uiImage: image).resizable().scaledToFit().accessibilityLabel("Photo de la déficience")
+                                    .accessibilityIdentifier("deficiencyPhoto")
                             } else { Text("Photo indisponible").foregroundStyle(.secondary) }
                         }
                     }

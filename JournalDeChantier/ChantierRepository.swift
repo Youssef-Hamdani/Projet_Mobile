@@ -198,6 +198,11 @@ enum ChantierErreur: LocalizedError {
         let modele = Deficience(projetID: projetID, numero: projet.prochainNumeroDef, brouillon: brouillon)
         projet.prochainNumeroDef += 1
         context.insert(modele)
+        for reference in brouillon.photoReferences {
+            let photo = PhotoDeficience(cheminFichier: reference)
+            context.insert(photo)
+            modele.photos.append(photo)
+        }
         try sauvegarder()
         return modele
     }

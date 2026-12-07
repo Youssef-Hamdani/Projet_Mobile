@@ -11,7 +11,20 @@ out.mkdir(exist_ok=True)
 esc = lambda value: html.escape(str(value))
 summary = out / 'test-summary.json'
 snapshot = out / 'snapshot.json'
-images = sorted(Path('screenshots').rglob('*.png')) if Path('screenshots').exists() else []
+screenshots = Path('screenshots')
+captions = {}
+manifest = screenshots / 'manifest.json'
+try:
+    tests = json.loads(manifest.read_text(encoding='utf-8')) if manifest.is_file() else []
+except (OSError, ValueError):
+    tests = []
+if isinstance(tests, list):
+    for test in tests:
+        for attachment in test.get('attachments', []):
+            name = attachment.get('exportedFileName')
+            if name:
+                captions[name] = attachment.get('suggestedHumanReadableName') or name
+images = sorted(screenshots.rglob('*.png'), key=lambda path: captions.get(path.name, path.name))
 parts = ['<!doctype html><html lang="en"><meta charset="utf-8"><title>Journal CI demo</title>',
          '<style>body{font:16px system-ui;max-width:960px;margin:2rem auto;padding:0 1rem}img{max-width:100%;max-height:700px}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#eee;padding:1rem}</style>',
          '<h1>Journal CI demo</h1>',
@@ -31,6 +44,7 @@ if not images:
     parts.append('<p>No screenshots were produced.</p>')
 for image in images:
     data = base64.b64encode(image.read_bytes()).decode('ascii')
-    parts.append(f'<h3>{esc(image.name)}</h3><img alt="{esc(image.name)}" src="data:image/png;base64,{data}">')
+    caption = esc(captions.get(image.name, image.name))
+    parts.append(f'<h3>{caption}</h3><img alt="{caption}" src="data:image/png;base64,{data}">')
 parts.append('</html>')
 (out / 'index.html').write_text('\n'.join(parts), encoding='utf-8')

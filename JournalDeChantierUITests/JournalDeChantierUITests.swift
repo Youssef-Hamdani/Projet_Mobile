@@ -134,6 +134,9 @@ final class JournalDeChantierUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["D-001 · Défaut UI"].waitForExistence(timeout: 10))
         app.staticTexts["D-001 · Défaut UI"].tap()
         attendreStatut("Vérifiée", dans: app)
+        let photoRelue = app.descendants(matching: .any)["deficiencyPhoto"].firstMatch
+        rendreVisible(photoRelue, dans: app)
+        XCTAssertTrue(photoRelue.exists)
         capture("05-apres-relancement")
         app.terminate()
         app.launchArguments = ["--demo", "--export-demo"]

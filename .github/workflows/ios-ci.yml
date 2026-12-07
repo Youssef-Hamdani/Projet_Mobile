@@ -150,18 +150,27 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: journal-screenshots-${{ github.run_id }}
-          path: screenshots/*.png
+          path: |
+            screenshots/*.png
+            screenshots/manifest.json
           if-no-files-found: ignore
           retention-days: 1
       - name: Export demo snapshot after tests
-        if: success() && env.CI_MODE == 'demo'
+        if: always() && env.CI_MODE == 'demo' && env.SIMULATOR_ID != ''
+        env:
+          TEST_STEP_OUTCOME: ${{ steps.build_test.outcome }}
         run: |
           set -euo pipefail
           mkdir -p demo-report
           bundle=ca.youssef.journaldechantier
+          container="$(xcrun simctl get_app_container "$SIMULATOR_ID" "$bundle" data 2>/dev/null || true)"
+          if [[ -z "$container" || ! -s "$container/Library/Application Support/JDCDemo/chantier.store" ]]; then
+            echo 'A demo store was not produced by the tests.' >&2
+            [[ "$TEST_STEP_OUTCOME" != success ]]
+            exit
+          fi
           xcrun simctl terminate "$SIMULATOR_ID" "$bundle" || true
           xcrun simctl launch "$SIMULATOR_ID" "$bundle" --demo --export-demo
-          container="$(xcrun simctl get_app_container "$SIMULATOR_ID" "$bundle" data)"
           snapshot="$container/Library/Application Support/JDCDemo/snapshot.json"
           for attempt in {1..20}; do
             [[ -f "$snapshot" ]] && break

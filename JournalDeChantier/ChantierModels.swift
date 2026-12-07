@@ -168,13 +168,15 @@ struct DeficienceBrouillon {
     var gravite: GraviteDeficience
     var entrepriseID: UUID
     var echeance: Date
-    var photoReferences: [String]
+    @Relationship(deleteRule: .cascade, inverse: \PhotoDeficience.deficience)
+    var photos: [PhotoDeficience] = []
     var latitude: Double
     var longitude: Double
     var statut: StatutDeficience
     var corrigeeLe: Date?
 
     var position: PositionChantier { PositionChantier(latitude: latitude, longitude: longitude) }
+    var photoReferences: [String] { photos.map(\.cheminFichier) }
     var numeroAffiche: String { String(format: "D-%03d", numero) }
     // L'échéance est échue à partir du jour civil suivant dans le fuseau du projet.
     func estEnRetard(a date: Date = Date(), fuseau: String) -> Bool {
@@ -190,10 +192,22 @@ struct DeficienceBrouillon {
         gravite = brouillon.gravite
         entrepriseID = brouillon.entrepriseID
         echeance = brouillon.echeance
-        photoReferences = brouillon.photoReferences
         latitude = brouillon.position.latitude
         longitude = brouillon.position.longitude
         statut = .ouverte
+    }
+}
+
+@Model final class PhotoDeficience {
+    @Attribute(.unique) var id: UUID
+    var cheminFichier: String
+    var ajouteeLe: Date
+    var deficience: Deficience?
+
+    init(cheminFichier: String) {
+        id = UUID()
+        self.cheminFichier = cheminFichier
+        ajouteeLe = .now
     }
 }
 

@@ -51,7 +51,7 @@ final class DependancesChantier {
     var maintenant: Date { jourFixe ?? .now }
 
     init() throws {
-        let schema = Schema([Projet.self, Entreprise.self, JournalChantier.self, Presence.self, Deficience.self])
+        let schema = Schema([Projet.self, Entreprise.self, JournalChantier.self, Presence.self, Deficience.self, PhotoDeficience.self])
         let racine = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
                                                  appropriateFor: nil, create: true)
         #if DEBUG

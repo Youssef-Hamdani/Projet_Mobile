@@ -7,7 +7,7 @@ final class SiteJournalStoreTests: XCTestCase {
     private func fixture() throws -> (SwiftDataChantierRepository, FichiersChantier) {
         let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
         let container = try ModelContainer(
-            for: Projet.self, Entreprise.self, JournalChantier.self, Presence.self, Deficience.self,
+            for: Projet.self, Entreprise.self, JournalChantier.self, Presence.self, Deficience.self, PhotoDeficience.self,
             configurations: configuration
         )
         let dossier = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
