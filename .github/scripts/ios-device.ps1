@@ -30,6 +30,10 @@ switch ($Command) {
         $destination = Join-Path 'ci-artifacts' $RunId
         New-Item -ItemType Directory -Force -Path $destination | Out-Null
         Invoke-Gh @('run', 'download', $RunId, '--repo', $Repo, '--name', "journal-unsigned-iphone-$RunId", '--dir', $destination)
-        Write-Host "IPA: $(Join-Path (Resolve-Path $destination) 'JournalDeChantier-unsigned.ipa')"
+        $ipa = Join-Path $destination 'JournalDeChantier.ipa'
+        if (-not (Test-Path -LiteralPath $ipa)) {
+            $ipa = Join-Path $destination 'JournalDeChantier-unsigned.ipa'
+        }
+        Write-Host "IPA: $(Resolve-Path -LiteralPath $ipa)"
     }
 }

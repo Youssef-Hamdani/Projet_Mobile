@@ -62,3 +62,13 @@ Le projet utilise `America/Toronto` par défaut et enregistre un identifiant IAN
 ## Modes de validation
 
 Le lancement ordinaire ouvre le dossier `JournalDeChantier`. En compilation Debug, le mode aperçu reconstruit `JDCPreview` avec des données synthétiques. Le mode de démonstration utilise `JDCDemo`. Il écrit sur disque pour que XCTest puisse arrêter l’application et relire les enregistrements au prochain lancement. `DonneesDemo.exporter` relit toutes les données de test depuis les contrats des dépôts puis écrit le JSON.
+
+## Protection des modifications
+
+`ProjetSectionsView` possède le ViewModel du journal pendant la consultation d’un projet. Elle intercepte les changements de date ou de section, le retour et l’ouverture du formulaire de projet lorsque la saisie a changé. Le ViewModel compare les travaux, la météo et les présences à leur état de référence. L’enregistrement doit réussir avant que la vue exécute la navigation demandée.
+
+Une requête météo possède un identifiant invalidé dès qu’un champ météo est modifié, qu’un journal est enregistré ou que l’éditeur est quitté. La réponse est aussi liée au jour, à la position et au fuseau. Pour remplacer une météo manuelle, l’utilisateur confirme l’action dans l’interface. Une proposition initiale met à jour l’état de référence météo et laisse les autres champs intacts.
+
+Les attributs persistants touchant les invariants ont un setter restreint. Les mutations exigent une valeur `MutationChantier` dont seul le fichier du dépôt peut créer une instance. Le dépôt vérifie les références de fichiers et les règles métier avant la sauvegarde. SwiftData conserve ses capacités de persistance et de propagation des relations.
+
+Le tableau de bord récupère les journaux et déficiences à l’ouverture et au retour au premier plan. Un `TimelineView` recalcule chaque minute les indicateurs à partir des enregistrements chargés et des seuils du projet. Le franchissement du jour civil met à jour l’état du journal et les retards sans relire le magasin chaque minute.

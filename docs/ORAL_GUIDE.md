@@ -31,3 +31,9 @@ Le détail demande à `SwiftDataChantierRepository.transitionDeficience(id:vers:
 | Changer la précision des coordonnées affichées | `PositionPicker.swift` | Ouvrir la carte et placer un repère. Vérifier les décimales dans l’interface. |
 
 Le rapport CI sert à retrouver les écrans, résultats XCTest et données synthétiques d’une révision précise. L’entrevue reste une démonstration sur le projet ouvert dans Xcode.
+
+## Exercices de robustesse
+
+- Modifier le journal, puis choisir un autre jour ou revenir aux projets. Expliquer comment `ProjetSectionsView` attend l’issue de `JournalViewModel.enregistrer()` avant de naviguer.
+- Entrer une température manuelle et actualiser la météo. Expliquer le rôle de la confirmation, puis les conditions qui rendent une réponse réseau obsolète.
+- Suivre la préparation du PDF depuis le tableau de bord. `RapportPDFService` pagine le texte et dessine les pièces récupérées localement. Les pièces indisponibles peuvent être signalées dans le rapport.

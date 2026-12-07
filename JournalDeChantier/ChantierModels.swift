@@ -215,9 +215,9 @@ struct DeficienceBrouillon {
     private(set) var statut: StatutDeficience
     private(set) var corrigeeLe: Date?
 
-    private(set) var position: PositionChantier { PositionChantier(latitude: latitude, longitude: longitude) }
-    private(set) var photoReferences: [String] { photos.map(\.cheminFichier) }
-    private(set) var numeroAffiche: String { String(format: "D-%03d", numero) }
+    var position: PositionChantier { PositionChantier(latitude: latitude, longitude: longitude) }
+    var photoReferences: [String] { photos.map(\.cheminFichier) }
+    var numeroAffiche: String { String(format: "D-%03d", numero) }
     // L'échéance est échue à partir du jour civil suivant dans le fuseau du projet.
     func estEnRetard(a date: Date = Date(), fuseau: String) -> Bool {
         statut == .ouverte && JourChantier.cle(pour: echeance, fuseau: fuseau) < JourChantier.cle(pour: date, fuseau: fuseau)

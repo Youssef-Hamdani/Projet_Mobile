@@ -229,9 +229,9 @@ final class TableauProjetViewModel {
     }
 
     private func photo(url: URL) -> UIImage? {
-        let options: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true,
-                                        kCGImageSourceCreateThumbnailWithTransform: true,
-                                        kCGImageSourceThumbnailMaxPixelSize: 1100]
+        let options: [String: Any] = [kCGImageSourceCreateThumbnailFromImageAlways as String: true,
+                                      kCGImageSourceCreateThumbnailWithTransform as String: true,
+                                      kCGImageSourceThumbnailMaxPixelSize as String: 1100]
         guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
               let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
         return UIImage(cgImage: image)
