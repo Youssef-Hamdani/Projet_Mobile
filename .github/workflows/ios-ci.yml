@@ -3,6 +3,11 @@ name: iOS CI
 on:
   workflow_call:
     inputs:
+      mode:
+        description: Build, test, or demo.
+        required: false
+        default: test
+        type: string
       capture_screenshots:
         description: Extract UI-test screenshots as a one-day artifact.
         required: false
@@ -10,6 +15,12 @@ on:
         type: boolean
   workflow_dispatch:
     inputs:
+      mode:
+        description: Build, test, or demo.
+        required: false
+        default: test
+        type: choice
+        options: [build, test, demo]
       capture_screenshots:
         description: Extract UI-test screenshots as a one-day artifact.
         required: false
@@ -41,13 +52,13 @@ jobs:
         run: |
           set -euo pipefail
           current_month="$(date -u +%Y-%m)"
-          runs="$(gh api "/repos/${GITHUB_REPOSITORY}/actions/runs?per_page=100")"
+          runs="$(gh api --paginate --slurp "/repos/${GITHUB_REPOSITORY}/actions/runs?per_page=100")"
           used=0
           while IFS= read -r run_id; do
             [[ -z "$run_id" ]] && continue
-            jobs="$(gh api "/repos/${GITHUB_REPOSITORY}/actions/runs/${run_id}/jobs?per_page=100")"
+            jobs="$(gh api --paginate --slurp "/repos/${GITHUB_REPOSITORY}/actions/runs/${run_id}/jobs?per_page=100")"
             minutes="$(jq '
-              [ .jobs[]
+              [ .[].jobs[]
                 | select(.name == "iOS build, tests & optional screenshots")
                 | select(.status == "completed" and .started_at != null and .completed_at != null)
                 | (((.completed_at | fromdateiso8601) - (.started_at | fromdateiso8601)) / 60 | ceil)
@@ -55,14 +66,16 @@ jobs:
             ' <<< "$jobs")"
             used=$((used + minutes))
           done < <(jq -r --arg month "$current_month" '
-            .workflow_runs[] | select(.name == "iOS CI" and .status == "completed" and (.created_at | startswith($month))) | .id
+            .[].workflow_runs[] | select(.name == "iOS CI" and .status == "completed" and (.created_at | startswith($month))) | .id
           ' <<< "$runs")
           if (( used + MAX_NEXT_RUN_MINUTES <= MACOS_BUDGET_MINUTES )); then allowed=true; else allowed=false; fi
           echo "used_minutes=$used" >> "$GITHUB_OUTPUT"
           echo "allowed=$allowed" >> "$GITHUB_OUTPUT"
           echo "This month's completed macOS usage: ${used}/${MACOS_BUDGET_MINUTES} minutes."
+          echo "macOS usage: ${used}/${MACOS_BUDGET_MINUTES} minutes; reservation: ${MAX_NEXT_RUN_MINUTES} minutes; allowed: ${allowed}." >> "$GITHUB_STEP_SUMMARY"
           if [[ "$allowed" != true ]]; then
             echo "Refusing a run: reserving ${MAX_NEXT_RUN_MINUTES} minutes would exceed the monthly cap." >&2
+            exit 1
           fi
 
   ios:
@@ -72,9 +85,22 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 18
     env:
-      CAPTURE_SCREENSHOTS: ${{ inputs.capture_screenshots && '1' || '0' }}
+      CAPTURE_SCREENSHOTS: ${{ (inputs.capture_screenshots || inputs.mode == 'demo') && '1' || '0' }}
+      CI_MODE: ${{ inputs.mode || 'test' }}
     steps:
       - uses: actions/checkout@v4
+      - name: Report toolchain and simulator runtimes
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          xcrun simctl list runtimes
+          {
+            echo '### Toolchain'
+            echo '```'
+            xcodebuild -version
+            xcrun simctl list runtimes
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Select a current iPhone simulator
         run: |
           set -euo pipefail
@@ -82,29 +108,77 @@ jobs:
           test -n "$SIMULATOR_ID"
           echo "SIMULATOR_ID=$SIMULATOR_ID" >> "$GITHUB_ENV"
       - name: Build and test once
+        id: build_test
         run: |
-          set -o pipefail
+          set -euo pipefail
+          case "$CI_MODE" in build|test|demo) ;; *) echo "Invalid mode: $CI_MODE" >&2; exit 1;; esac
           xcrun simctl boot "$SIMULATOR_ID" || true
           xcrun simctl bootstatus "$SIMULATOR_ID" -b
-          xcodebuild test \
+          action=test
+          result_args=(-resultBundlePath TestResults.xcresult)
+          if [[ "$CI_MODE" == build ]]; then action=build; result_args=(); fi
+          xcodebuild "$action" \
             -project JournalDeChantier.xcodeproj \
             -scheme JournalDeChantier \
             -destination "platform=iOS Simulator,id=${SIMULATOR_ID}" \
             -parallel-testing-enabled NO \
             -destination-timeout 60 \
-            -resultBundlePath TestResults.xcresult \
+            "${result_args[@]}" \
             | tee xcodebuild.log
       - name: Extract requested screenshots
-        if: success() && inputs.capture_screenshots
+        if: success() && env.CI_MODE != 'build' && env.CAPTURE_SCREENSHOTS == '1'
         run: |
           mkdir -p screenshots
           xcrun xcresulttool export attachments --path TestResults.xcresult --output-path screenshots
           test -n "$(find screenshots -type f -name '*.png' -print -quit)"
       - name: Upload screenshots for one day
-        if: success() && inputs.capture_screenshots
+        if: success() && env.CI_MODE != 'build' && env.CAPTURE_SCREENSHOTS == '1'
         uses: actions/upload-artifact@v4
         with:
           name: journal-screenshots-${{ github.run_id }}
           path: screenshots/*.png
           if-no-files-found: error
+          retention-days: 1
+      - name: Export demo snapshot after tests
+        if: success() && env.CI_MODE == 'demo'
+        run: |
+          set -euo pipefail
+          mkdir -p demo-report
+          bundle=ca.youssef.journaldechantier
+          xcrun simctl terminate "$SIMULATOR_ID" "$bundle" || true
+          xcrun simctl launch "$SIMULATOR_ID" "$bundle" --demo --export-demo
+          container="$(xcrun simctl get_app_container "$SIMULATOR_ID" "$bundle" data)"
+          snapshot="$container/Library/Application Support/JDCDemo/snapshot.json"
+          for attempt in {1..20}; do
+            [[ -f "$snapshot" ]] && break
+            sleep 1
+          done
+          if [[ -f "$snapshot" ]]; then cp "$snapshot" demo-report/snapshot.json; else echo 'Demo snapshot was not produced.'; fi
+      - name: Create demo report
+        if: always() && env.CI_MODE == 'demo'
+        env:
+          TEST_STEP_OUTCOME: ${{ steps.build_test.outcome }}
+        run: |
+          mkdir -p demo-report
+          if [[ -d TestResults.xcresult ]]; then
+            xcrun xcresulttool get test-results summary --path TestResults.xcresult --format json > demo-report/test-summary.json || rm -f demo-report/test-summary.json
+          fi
+          python3 .github/scripts/make-demo-report.py
+      - name: Upload demo report
+        if: always() && env.CI_MODE == 'demo'
+        uses: actions/upload-artifact@v4
+        with:
+          name: journal-demo-${{ github.run_id }}
+          path: demo-report/
+          if-no-files-found: warn
+          retention-days: 1
+      - name: Upload build and test diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: journal-diagnostics-${{ github.run_id }}
+          path: |
+            xcodebuild.log
+            TestResults.xcresult
+          if-no-files-found: ignore
           retention-days: 1
