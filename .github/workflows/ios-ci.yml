@@ -41,15 +41,22 @@ jobs:
         run: |
           set -euo pipefail
           current_month="$(date -u +%Y-%m)"
-          jobs="$(gh api --paginate --slurp "/repos/${GITHUB_REPOSITORY}/actions/jobs?per_page=100")"
-          used="$(jq --arg month "$current_month" '
-            [ .[][]
-              | select(.name == "iOS build, tests & optional screenshots")
-              | select(.status == "completed" and .started_at != null and .completed_at != null)
-              | select(.started_at | startswith($month))
-              | (((.completed_at | fromdateiso8601) - (.started_at | fromdateiso8601)) / 60 | ceil)
-            ] | add // 0
-          ' <<< "$jobs")"
+          runs="$(gh api "/repos/${GITHUB_REPOSITORY}/actions/runs?per_page=100")"
+          used=0
+          while IFS= read -r run_id; do
+            [[ -z "$run_id" ]] && continue
+            jobs="$(gh api "/repos/${GITHUB_REPOSITORY}/actions/runs/${run_id}/jobs?per_page=100")"
+            minutes="$(jq '
+              [ .jobs[]
+                | select(.name == "iOS build, tests & optional screenshots")
+                | select(.status == "completed" and .started_at != null and .completed_at != null)
+                | (((.completed_at | fromdateiso8601) - (.started_at | fromdateiso8601)) / 60 | ceil)
+              ] | add // 0
+            ' <<< "$jobs")"
+            used=$((used + minutes))
+          done < <(jq -r --arg month "$current_month" '
+            .workflow_runs[] | select(.name == "iOS CI" and .status == "completed" and (.created_at | startswith($month))) | .id
+          ' <<< "$runs")
           if (( used + MAX_NEXT_RUN_MINUTES <= MACOS_BUDGET_MINUTES )); then allowed=true; else allowed=false; fi
           echo "used_minutes=$used" >> "$GITHUB_OUTPUT"
           echo "allowed=$allowed" >> "$GITHUB_OUTPUT"
